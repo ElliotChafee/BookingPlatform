@@ -43,7 +43,12 @@ SECRET_KEY = 'django-insecure-b5sjo(w)_i^^*rts=&kczv6-likzy&&+ij40(0nxm(-fr8a$x_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "amandaeverythingpets-fe70d17d2416.herokuapp.com",  # ✅ Add your Heroku domain
+    "127.0.0.1",  # ✅ Keeps localhost for local development
+    "localhost",
+]
+
 
 LOGIN_REDIRECT_URL = '/home/'
 LOGOUT_REDIRECT_URL = '/login/'
