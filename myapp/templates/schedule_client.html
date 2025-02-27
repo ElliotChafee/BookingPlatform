@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Schedule a Dog
+{% endblock %}
+
+{% block content %}
+  <div class="schedule-container">
+    <h1 class="schedule-title"> Schedule a Dog for {{ day_of_week|title }} - {{ time_slot }}</h1>
+
+    <form method="post" class="schedule-form">
+        {% csrf_token %}
+
+        <label for="client_name">Client Name:</label>
+        <input type="text" id="client_name" name="client_name" placeholder="Enter name..." required>
+
+        <label for="worker">Assign Worker:</label>
+        <select name="worker">
+          {% for worker in workers %}
+            <option value="{{ worker.id }}">{{ worker.username }}</option>
+          {% endfor %}
+        </select>
+
+        <input type="hidden" name="time_slot" value="{{ time_slot }}">
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="recurring"> Recurring?
+        </label>
+
+        <button type="submit" class="basic-button"> Schedule Dog</button>
+    </form>
+
+    <a href="{% url 'schedule_day' day_of_week %}" class="basic-button back-button"> Back</a>
+
+  </div>
+
+  <style>
+    .schedule-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .schedule-title {
+      font-size: 1.8rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .schedule-form {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 400px;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .schedule-form label {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    .schedule-form input,
+    .schedule-form select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 1rem;
+      margin-top: 10px;
+    }
+
+    .basic-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: background-color 0.3s ease-in-out;
+    }
+
+    .basic-button:hover {
+      background-color: #3a4378;
+    }
+
+    .back-button {
+      margin-top: 10px;
+      background-color: #555;
+    }
+
+    .back-button:hover {
+      background-color: #333;
+    }
+  </style>
+
+{% endblock %}

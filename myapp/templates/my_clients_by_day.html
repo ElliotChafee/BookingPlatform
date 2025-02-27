@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}
+  My Clients - {{ day_of_week|title }}
+{% endblock %}
+
+{% block content %}
+  <div class="clients-container">
+    <h1 class="clients-title">🐾Clients for {{ day_of_week|title }}🐾 </h1>
+
+    {% if error %}
+      <p class="error-message">{{ error }}</p>
+    {% else %}
+      <ul class="client-list">
+        {% for assignment in assignments %}
+          <li class="client-item">
+            <a href="{% url 'client_detail' assignment.client.id %}" class="client-link">
+              {{ assignment.client.name }}
+            </a>
+            <p class="client-address">{{ assignment.client.address }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <a href="{% url 'weekly_calendar' %}" class="basic-button"> Back to Calendar</a>
+  </div>
+
+  <style>
+    .clients-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    .clients-title {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .error-message {
+      font-size: 1.2rem;
+      color: red;
+      margin-top: 10px;
+    }
+
+    .client-list {
+      list-style: none;
+      padding: 0;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    .client-item {
+      background-color: white;
+      padding: 10px;
+      border-radius: 5px;
+      box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .client-link {
+      color: black;
+      font-weight: normal;
+      text-decoration: none;
+      display: block;
+      padding: 5px;
+      font-size: 1.2rem;
+    }
+
+    .client-link:hover {
+      text-decoration: underline;
+      color: #3f4981;
+    }
+
+    .client-address {
+      font-size: 1rem;
+      color: gray;
+      margin-top: 5px;
+    }
+
+    .basic-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592;
+      color: white !important;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      width: 200px;
+      transition: background-color 0.3s ease-in-out;
+      display: block;
+      text-decoration: none;
+    }
+
+    .basic-button:hover {
+      background-color: #3f4981;
+    }
+  </style>
+
+{% endblock %}

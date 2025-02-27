@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}
+  News
+{% endblock %}
+
+{% block content %}
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 50px;">
+
+    <h1 class="text-3xl font-bold mb-4">🐾News🐾</h1>
+
+    {% if request.user.is_staff %}
+      <a href="{% url 'create_post' %}" class="basic-button">
+         + Create New Post
+      </a>
+    {% endif %}
+
+    <div style="width: 80%; max-width: 800px;">
+      {% for post in posts %}
+        <div class="post-container">
+          <h2 class="post-title">{{ post.title }}</h2>
+          <p class="post-meta"><strong>By {{ post.author.username }}</strong> - {{ post.created_at }}</p>
+          <p class="post-body">{{ post.body }}</p>
+
+          {% if post.image %}
+            <img src="{{ post.image.url }}" alt="Post Image" class="post-image">
+          {% endif %}
+
+          <h3 class="comment-heading">Comments:</h3>
+          <ul class="comment-list">
+            {% for comment in post.comments.all %}
+              <li class="comment">
+                <strong>{{ comment.user.username }}</strong>: {{ comment.text }}
+              </li>
+            {% endfor %}
+          </ul>
+
+          {% if request.user.is_authenticated %}
+            <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form">
+              {% csrf_token %}
+              <textarea name="text" placeholder="Add a comment..." required></textarea>
+              <button type="submit" class="basic-button">💬 Comment</button>
+            </form>
+          {% else %}
+            <p><a href="{% url 'login' %}">Log in</a> to comment.</p>
+          {% endif %}
+        </div>
+        <hr>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <style>
+    .basic-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592; /* Purple */
+      color: white !important;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      width: 200px;
+      transition: background-color 0.3s ease-in-out;
+      display: block;
+      text-decoration: none;
+    }
+
+    .basic-button:hover {
+      background-color: #3f4981;
+    }
+
+    .post-container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .post-title {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    .post-meta {
+      font-size: 0.9rem;
+      color: gray;
+    }
+
+    .post-body {
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+
+    .post-image {
+      max-width: 100%;
+      height: auto;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+
+    .comment-heading {
+      font-size: 1.2rem;
+      margin-top: 15px;
+    }
+
+    .comment-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .comment {
+      padding: 5px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .comment-form {
+      margin-top: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      resize: vertical;
+    }
+  </style>
+{% endblock %}

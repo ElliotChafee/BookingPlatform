@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Create Post
+{% endblock %}
+
+{% block content %}
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 50px;">
+
+    <h1 class="text-3xl font-bold mb-4">Create a New Post</h1>
+
+    <form method="post" enctype="multipart/form-data" style="width: 50%; max-width: 500px; text-align: left;">
+      {% csrf_token %}
+      {{ form.as_p }}
+
+      <!-- ✅ Completely Hidden File Input -->
+      <input type="file" id="file-upload" name="image" class="hidden-file-input">
+
+      <!-- ✅ Custom Circle File Upload Button -->
+      <label for="file-upload" class="file-upload-label">
+        <span>+</span>
+      </label>
+
+      <div class="button-container">
+        <button type="submit" class="basic-button">
+           Publish
+        </button>
+      </div>
+    </form>
+
+    <div class="button-container">
+      <a href="{% url 'home' %}" class="basic-button">
+         Back to Home
+      </a>
+    </div>
+
+  </div>
+
+  <style>
+    /* ✅ Hides Default File Input Completely */
+    .hidden-file-input {
+      display: none !important;
+      visibility: hidden;
+      position: absolute;
+    }
+
+    /* ✅ Custom Circular File Upload Button */
+    .file-upload-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 50px;
+      background-color: #4b5592; /* Purple */
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: background-color 0.3s ease-in-out;
+      margin: 10px auto;
+    }
+
+    .file-upload-label:hover {
+      background-color: #3f4981; /* Darker Purple */
+    }
+
+    /* ✅ Styled Buttons */
+    .basic-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592; /* Purple */
+      color: white !important; /* ✅ Ensures text stays white */
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      width: 200px;
+      transition: background-color 0.3s ease-in-out;
+      display: block;
+      text-decoration: none;
+    }
+
+    .basic-button:hover {
+      background-color: #3f4981; /* Darker Purple */
+      color: white !important; /* ✅ Prevents text from turning blue */
+    }
+
+    .button-container {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      margin-top: 10px;
+    }
+  </style>
+{% endblock %}

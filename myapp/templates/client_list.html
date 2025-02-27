@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Client List
+{% endblock %}
+
+{% block content %}
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+
+    <h1 class="text-3xl font-bold mb-4">🐾Dogs🐾</h1>
+
+    {% if request.user.is_staff %}
+      <div class="mb-4">
+        <a href="{% url 'add_client' %}"
+           style="display: inline-block; background-color: #4b5592; color: white; padding: 10px 15px;
+                  text-decoration: none; border-radius: 5px; font-weight: bold;">
+          + Add Client
+        </a>
+      </div>
+    {% endif %}
+
+    <div class="w-3/4 max-w-lg">
+      {% for category, clients in grouped_clients.items %}
+        <h2 class="text-xl font-semibold text-blue-600 mt-4">{{ category }}</h2>
+        <hr style="border: 1px solid #ccc; width: 110%; margin-bottom: 10px;">
+
+        <ul style="list-style: none; padding: 0;">
+          {% for client in clients %}
+            <li class="bg-white shadow-md rounded-md p-3 mb-2 flex items-center justify-center w-full">
+              <a href="{% url 'client_detail' client.id %}" class="client-link">
+                {{ client.name }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
+    </div>
+
+  </div>
+
+  <style>
+    .client-link {
+      color: black;
+      font-weight: normal;
+      text-decoration: none;
+      transition: color 0.3s ease-in-out;
+    }
+
+    .client-link:hover {
+        color: #000000;
+      text-decoration: underline; /* ✅ Changes to purple on hover */
+    }
+  </style>
+
+{% endblock %}

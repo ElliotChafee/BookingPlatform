@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Schedule for {{ day_of_week|title }}
+{% endblock %}
+
+{% block content %}
+  <h1>  &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;Schedule for {{ day_of_week|title }} - {{ selected_date }}</h1>
+
+  <table class="schedule-table">
+    <thead>
+      <tr>
+        <th>Time Slot</th>
+        <th>Assigned Clients</th>
+        <th>Assign</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for time_slot, assignments in schedule.items %}
+        <tr>
+          <td><strong>{{ time_slot }}</strong></td>
+          <td>
+            {% for assignment in assignments %}
+              <div class="assignment-container">
+                <span class="client-name">{{ assignment.client.name }} ({{ assignment.user.username }})</span>
+                {% if request.user.is_staff %}
+                  <form method="post" action="{% url 'unassign_client' assignment.id %}" class="unassign-form">
+                    {% csrf_token %}
+                    <button type="submit" class="basic-button remove-button">❌</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% empty %}
+              <p class="no-clients">No Clients Scheduled</p>
+            {% endfor %}
+          </td>
+          <td>
+            <a href="{% url 'schedule_client' day_of_week time_slot %}" class="assign-button">+ Schedule Client</a>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <style>
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .assign-button {
+      padding: 5px 10px;
+      background-color: #4b5592;
+      color: white;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .assign-button:hover {
+      background-color: #3a4378;
+    }
+
+    .assignment-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .client-name {
+      font-size: 1rem;
+      color: black;
+    }
+
+    .basic-button.remove-button {
+      background-color: #ffffff;
+      color: white;
+      padding: 3px 6px;
+      font-size: 0.8rem;
+      border-radius: 3px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .basic-button.remove-button:hover {
+      background-color: #ffffff;
+    }
+
+    .no-clients {
+      font-size: 1rem;
+      color: gray;
+    }
+  </style>
+{% endblock %}

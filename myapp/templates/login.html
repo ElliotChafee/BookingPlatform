@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+  <div class="login-container">
+    <h2 class="login-title">Welcome!</h2>
+
+    <form method="post" class="login-form">
+      {% csrf_token %}
+
+      <div class="form-group">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+      </div>
+
+      <div class="form-group">
+        {{ form.password.label_tag }}
+        {{ form.password }}
+      </div>
+
+      <button type="submit" class="basic-button"> Login</button>
+    </form>
+  </div>
+
+  <style>
+    .login-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 50px;
+    }
+
+    .login-title {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .login-form {
+      width: 100%;
+      max-width: 400px;
+      text-align: left;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .form-group label {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      text-align: center;
+    }
+
+    .basic-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592; /* Purple */
+      color: white !important;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+      max-width: 200px;
+      transition: background-color 0.3s ease-in-out;
+      display: block;
+      text-decoration: none;
+      margin: auto;
+    }
+
+    .basic-button:hover {
+      background-color: #3f4981; /* Darker Purple */
+    }
+  </style>
+
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {{ client.name }}
+{% endblock %}
+
+{% block content %}
+  <div class="client-details-container">
+    <h1>{{ client.name }}</h1>
+    <p><strong>Email:</strong> {{ client.email }}</p>
+    <p><strong>Phone:</strong> {{ client.phone }}</p>
+    <p><strong>Address:</strong> {{ client.address }}</p>
+    <p><strong>Time Window:</strong> {{ client.get_time_window_display }}</p>
+    <p><strong>Instructions:</strong> {{ client.instructions|default:"No instructions provided." }}</p>
+
+    {% if request.user.is_staff %}
+      <!-- Edit Client Button (Same Width as Delete Button) -->
+      <a href="{% url 'edit_client' client.id %}" class="edit-button">Edit Client</a>
+    {% endif %}
+  </div>
+
+  {% if request.user.is_staff %}
+    <!-- Delete Client Button (Slightly Raised) -->
+    <div class="delete-container">
+      <form method="post" action="{% url 'delete_client' client.id %}" onsubmit="return confirmDelete();">
+        {% csrf_token %}
+        <button type="submit" class="delete-button">Delete Client</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <script>
+    function confirmDelete() {
+      return confirm("Are you sure you want to delete this client? This action cannot be undone.");
+    }
+  </script>
+
+  <style>
+    .client-details-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .edit-button {
+      margin-top: 15px;
+      padding: 12px 15px;
+      width: 50%;
+      background-color: #4b5592;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.3s ease-in-out;
+    }
+
+    .edit-button:hover {
+        color:white;
+      background-color: #3a4378;
+    }
+
+    .delete-container {
+      position: fixed;
+      bottom: 80px; /* ✅ Slightly raised from bottom */
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .delete-button {
+      padding: 12px 15px;
+      width: 100%;
+      background-color: red;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.3s ease-in-out;
+    }
+
+    .delete-button:hover {
+      background-color: darkred;
+    }
+  </style>
+
+{% endblock %}

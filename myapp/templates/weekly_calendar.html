@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Weekly Calendar
+{% endblock %}
+
+{% block content %}
+  <div class="calendar-container">
+    <h1 class="calendar-title">🐾Weekly Dog Assignments🐾</h1>
+
+    <table class="calendar-table">
+      <thead>
+        <tr>
+          {% for day, _ in week_data.items %}
+            <th>
+              <a href="{% url 'my_clients_by_day' day %}" class="day-link">
+                {{ day|title }}
+              </a>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          {% for day, assignments in week_data.items %}
+            <td>
+              {% for assignment in assignments %}
+                <p class="client-name">{{ assignment.client.name }}</p>
+              {% empty %}
+                <p class="no-clients">-----</p>
+              {% endfor %}
+            </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+
+    <form method="get" action="{% url 'start_day' %}">
+      <button type="submit" class="basic-button">Starting Your Day?</button>
+    </form>
+
+    {% if request.user.is_staff %}
+      <div class="schedule-container">
+        <label for="day-select" class="schedule-label"> Select a Day to Schedule Clients:</label>
+        <select id="day-select" name="day_of_week" class="basic-select" onchange="redirectToSchedule(this.value)">
+          <option value="">Select...</option>
+          <option value="monday">Monday</option>
+          <option value="tuesday">Tuesday</option>
+          <option value="wednesday">Wednesday</option>
+          <option value="thursday">Thursday</option>
+          <option value="friday">Friday</option>
+        </select>
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    function redirectToSchedule(day) {
+      if (day) {
+        window.location.href = `/schedule/${day}/`;
+      }
+    }
+  </script>
+
+  <style>
+    .calendar-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .calendar-title {
+      font-size: 1.8rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+
+    .calendar-table {
+      width: 90%;
+      max-width: 1200px;
+      border-collapse: collapse;
+      margin-top: 10px;
+      text-align: center;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      overflow: hidden;
+      table-layout: fixed;
+    }
+
+    .calendar-table th,
+    .calendar-table td {
+      border: 2px solid #ccc;
+      padding: 15px;
+      font-size: 1rem;
+      height: 50px;
+      vertical-align: top;
+    }
+
+    .calendar-table th {
+      background-color: #4b5592;
+      color: white;
+      font-size: 1.2rem;
+    }
+
+    .client-name {
+      font-size: 1rem;
+      font-weight: bold;
+      color: black;
+    }
+
+    .no-clients {
+      font-size: 1rem;
+      color: gray;
+    }
+
+    .day-link {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .day-link:hover {
+      color: white;
+      text-decoration: underline;
+    }
+
+    .basic-button {
+      margin-top: 20px;
+      padding: 12px 20px;
+      background-color: #4b5592;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.3s ease-in-out;
+    }
+
+    .basic-button:hover {
+      background-color: #3a4378;
+    }
+
+    .schedule-container {
+      margin-top: 20px;
+    }
+
+    .schedule-label {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .basic-select {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+
+    @media (max-width: 900px) {
+      .calendar-title {
+        font-size: 1.5rem;
+      }
+
+      .calendar-table {
+        width: 100%;
+        max-width: 800px;
+      }
+
+      .calendar-table th,
+      .calendar-table td {
+        font-size: 0.9rem;
+        height: 120px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .calendar-table {
+        width: 100%;
+        max-width: 500px;
+      }
+
+      .calendar-table th,
+      .calendar-table td {
+        font-size: 0.8rem;
+        height: 100px;
+      }
+    }
+  </style>
+
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Group Chat{% endblock %}
+
+{% block content %}
+  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: 100vh;">
+
+    <h1 class="text-2xl font-bold mb-4">Group Chat</h1>
+
+    <!-- ✅ Larger Chat Container with Colored Border -->
+    <div id="chat-box" class="border-4 border-blue-500 bg-white p-4 rounded-md h-96 w-3/4 max-w-2xl overflow-y-auto">
+      {% for message in messages %}
+        <div class="mb-2 text-left {% if message.user == request.user %}text-left{% else %}text-right{% endif %}">
+          <div class="inline-block p-2 rounded-lg {% if message.user == request.user %} bg-green-200 {% else %} bg-gray-200 {% endif %}">
+            <strong class="{% if message.user.is_staff %}text-blue-500{% else %}text-gray-700{% endif %}">
+              {{ message.user.username }}
+            </strong>
+            {% if message.user.is_staff %} ⭐{% endif %}
+            <span class="text-sm text-gray-500">({{ message.timestamp }})</span>
+            {% if message.text %}
+              <p class="text-gray-800">{{ message.text }}</p>
+            {% endif %}
+            {% if message.image %}
+              <img src="{{ message.image.url }}" class="max-w-xs mt-2 rounded-md" alt="Image">
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- ✅ Message Input & Send Button with Image Input on the Right -->
+    <div class="mt-4 w-3/4 max-w-2xl flex items-center space-x-2">
+      <input type="text" id="chat-message-input" class="border p-2 flex-grow rounded-md text-center bg-green-100" placeholder="Type a message..." autofocus>
+
+      <button onclick="sendMessage()" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">Send</button>
+
+      <input type="file" id="chat-image-input" class="border p-2 rounded-md w-40">
+    </div>
+
+  </div>
+
+  <script>
+    var chatSocket = new WebSocket("ws://" + window.location.host + "/ws/chat/");
+
+    chatSocket.onmessage = function(e) {
+      var data = JSON.parse(e.data);
+      var chatBox = document.getElementById("chat-box");
+      var newMessage = document.createElement("div");
+      newMessage.classList.add("mb-2", "text-left");
+
+      if (data.username === "{{ request.user.username }}") {
+        newMessage.classList.add("text-left");
+        messageClass = "bg-green-200 text-left";
+      } else {
+        newMessage.classList.add("text-right");
+        messageClass = "bg-gray-200 text-right";
+      }
+
+      var messageContent = "<div class='inline-block p-2 rounded-lg " + messageClass + "'>";
+      messageContent += "<strong class='" + (data.is_admin ? "text-blue-500" : "text-gray-700") + "'>" +
+                         data.username + (data.is_admin ? " ⭐" : "") +
+                         "</strong> <span class='text-sm text-gray-500'>(" + data.timestamp + ")</span>";
+
+      if (data.message) {
+        messageContent += "<p class='text-gray-800'>" + data.message + "</p>";
+      }
+
+      if (data.image) {
+        messageContent += "<img src='" + data.image + "' class='max-w-xs mt-2 rounded-md' alt='Image'>";
+      }
+
+      messageContent += "</div>";
+      newMessage.innerHTML = messageContent;
+      chatBox.appendChild(newMessage);
+      chatBox.scrollTop = chatBox.scrollHeight;  // ✅ Auto-scroll to the bottom
+    };
+
+    function sendMessage() {
+      var input = document.getElementById("chat-message-input");
+      var imageInput = document.getElementById("chat-image-input");
+      var message = input.value.trim();
+      var file = imageInput.files[0];
+
+      if (message !== "" || file) {
+        var formData = new FormData();
+        formData.append("message", message);
+
+        if (file) {
+          var reader = new FileReader();
+          reader.onloadend = function() {
+            chatSocket.send(JSON.stringify({
+              "message": message,
+              "image": reader.result
+            }));
+          };
+          reader.readAsDataURL(file);
+        } else {
+          chatSocket.send(JSON.stringify({"message": message}));
+        }
+
+        input.value = "";
+        imageInput.value = "";
+      }
+    }
+  </script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}
+  Assign Clients for {{ day_of_week|title }}
+{% endblock %}
+
+{% block content %}
+  <div style="display: flex; justify-content: center; align-items: center; flex-direction: column; text-align: center;">
+    <h1>Assign Clients for {{ day_of_week|title }}</h1>
+
+    <form method="get" style="margin-bottom: 20px;">
+      <input type="text" name="q" placeholder="Search clients..." value="{{ query }}" class="input-field">
+      <button type="submit" class="submit-button">Search</button>
+    </form>
+
+    {% if clients %}
+      <form method="post" style="width: 50%; max-width: 400px; text-align: left; display: flex; flex-direction: column; align-items: center;">
+        {% csrf_token %}
+
+        <ul style="list-style-type: none; padding: 0; text-align: left; width: 100%;">
+          {% for client in clients %}
+            <li style="margin-bottom: 10px;">
+              <label style="cursor: pointer;">
+                <input type="radio" name="client" value="{{ client.id }}" style="margin-right: 5px;">
+                {{ client.name }}
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <label for="user">Assign to User:</label>
+        <select name="user" class="input-field">
+          {% for user in users %}
+            <option value="{{ user.id }}">{{ user.username }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="submit-button">Assign Client</button>
+      </form>
+    {% else %}
+      <p>No clients found.</p>
+    {% endif %}
+
+    <br>
+    <a href="{% url 'my_clients_by_day' day_of_week %}" class="back-link">Back</a>
+  </div>
+
+  <style>
+    .input-field {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      text-align: center;
+    }
+
+    .submit-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: #4b5592;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+    }
+
+    .submit-button:hover {
+      background-color: #3f4981;
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: #000000;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+{% endblock %}
