@@ -12,9 +12,11 @@ daphne==4.1.2
 Django==5.1.6
 geographiclib==2.0
 geopy==2.4.1
+gunicorn==23.0.0
 hyperlink==21.0.0
 idna==3.10
 incremental==24.7.2
+packaging==24.2
 pillow==11.1.0
 pyasn1==0.6.1
 pyasn1_modules==0.4.1
