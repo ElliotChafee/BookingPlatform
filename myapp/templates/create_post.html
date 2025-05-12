@@ -5,93 +5,106 @@
 {% endblock %}
 
 {% block content %}
-  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 50px;">
+<div class="create-post-container">
+  <h1>Create a New Post</h1>
 
-    <h1 class="text-3xl font-bold mb-4">Create a New Post</h1>
+  <form method="post" enctype="multipart/form-data" class="create-post-form">
+    {% csrf_token %}
 
-    <form method="post" enctype="multipart/form-data" style="width: 50%; max-width: 500px; text-align: left;">
-      {% csrf_token %}
-      {{ form.as_p }}
+    <input type="text" name="title" class="title-input" placeholder="Give your post a title..." required>
 
-      <!-- ✅ Completely Hidden File Input -->
-      <input type="file" id="file-upload" name="image" class="hidden-file-input">
+    <textarea name="body" class="body-textarea" placeholder="What's on your mind?" rows="5" required></textarea>
 
-      <!-- ✅ Custom Circle File Upload Button -->
-      <label for="file-upload" class="file-upload-label">
-        <span>+</span>
-      </label>
+    <label for="file-upload" class="upload-label">Upload Image</label>
+    <input type="file" id="file-upload" name="image" class="hidden-file-input" onchange="showImageSelected()">
 
-      <div class="button-container">
-        <button type="submit" class="basic-button">
-           Publish
-        </button>
-      </div>
-    </form>
+    <p id="image-selected-message" style="display: none; color: green; font-weight: bold;">Image Selected!</p>
 
-    <div class="button-container">
-      <a href="{% url 'home' %}" class="basic-button">
-         Back to Home
-      </a>
-    </div>
+    <button type="submit" class="basic-button publish-button">Publish</button>
+    <a href="{% url 'home' %}" class="basic-button cancel-button">Cancel</a>
+  </form>
+</div>
 
-  </div>
+<style>
+  .create-post-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 40px;
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+  }
 
-  <style>
-    /* ✅ Hides Default File Input Completely */
-    .hidden-file-input {
-      display: none !important;
-      visibility: hidden;
-      position: absolute;
-    }
+  .create-post-container h1 {
+    font-size: 2rem;
+    margin-bottom: 20px;
+  }
 
-    /* ✅ Custom Circular File Upload Button */
-    .file-upload-label {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 50px;
-      height: 50px;
-      background-color: #4b5592; /* Purple */
-      color: white;
-      font-size: 24px;
-      font-weight: bold;
-      border-radius: 50%;
-      cursor: pointer;
-      transition: background-color 0.3s ease-in-out;
-      margin: 10px auto;
-    }
+  .create-post-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
 
-    .file-upload-label:hover {
-      background-color: #3f4981; /* Darker Purple */
-    }
+  .title-input {
+    font-size: 1.2rem;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+  }
 
-    /* ✅ Styled Buttons */
-    .basic-button {
-      margin-top: 15px;
-      padding: 10px 15px;
-      background-color: #4b5592; /* Purple */
-      color: white !important; /* ✅ Ensures text stays white */
-      border: none;
-      border-radius: 5px;
-      font-weight: bold;
-      cursor: pointer;
-      text-align: center;
-      width: 200px;
-      transition: background-color 0.3s ease-in-out;
-      display: block;
-      text-decoration: none;
-    }
+  .body-textarea {
+    font-size: 1rem;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    resize: vertical;
+  }
 
-    .basic-button:hover {
-      background-color: #3f4981; /* Darker Purple */
-      color: white !important; /* ✅ Prevents text from turning blue */
-    }
+  .upload-label {
+    display: inline-block;
+    background-color: #4b5592;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.3s ease-in-out;
+    width: fit-content;
+    align-self: center;
+  }
 
-    .button-container {
-      display: flex;
-      justify-content: center;
-      width: 100%;
-      margin-top: 10px;
-    }
-  </style>
+  .upload-label:hover {
+    background-color: #3a4378;
+  }
+
+  .hidden-file-input {
+    display: none;
+  }
+
+  .publish-button {
+    margin-top: 10px;
+  }
+
+  .cancel-button {
+    background-color: #555;
+  }
+
+  .cancel-button:hover {
+    background-color: #333;
+  }
+</style>
+
+<script>
+  function showImageSelected() {
+    document.getElementById('image-selected-message').style.display = 'block';
+  }
+</script>
 {% endblock %}

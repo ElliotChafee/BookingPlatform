@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+  <h1 class="text-center">Admin Panel</h1>
+
+  <h2> Daily Mileage Reports</h2>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Starting Mileage</th>
+        <th>Ending Mileage</th>
+        <th>Total Miles Traveled</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user, data in mileage_reports.items %}
+        <tr>
+          <td>{{ user }}</td>
+          <td>{{ data.start_mileage }}</td>
+          <td>{{ data.end_mileage }}</td>
+          <td>{{ data.total_miles }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">No mileage data available.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2> Dogs Visited</h2>
+  <table class="report-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th> Dogs Visited</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for report in client_reports %}
+        <tr>
+          <td>{{ report.user__username }}</td>
+          <td>{{ report.total_clients }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="2">No data available.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <style>
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .report-table th, .report-table td {
+      border: 1px solid #ccc;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .history-link-button {
+  display: inline-block;
+  background-color: #4b5592;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: background-color 0.3s ease-in-out;
+}
+
+.history-link-button:hover {
+  background-color: #3a4378;
+}
+
+  </style>
+
+    <div style="text-align: center; margin-top: 30px;">
+<a href="{% url 'admin_history' %}" class="basic-button">View 2-Week History</a>
+</div>
+
+{% endblock %}

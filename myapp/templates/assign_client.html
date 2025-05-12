@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
 {% block title %}
-  Assign Client
+  Assign Dog
 {% endblock %}
 
 {% block content %}
   <div style="display: flex; justify-content: center; align-items: center; flex-direction: column; text-align: center; height: 100vh;">
-    <h1>Assign Client: {{ client.name }}</h1>
+    <h1>Assign Dog: {{ client.name }}</h1>
 
     <form method="post" style="width: 50%; max-width: 400px; text-align: left; display: flex; flex-direction: column; align-items: center;">
       {% csrf_token %}

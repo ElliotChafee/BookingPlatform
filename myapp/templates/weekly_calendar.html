@@ -35,13 +35,9 @@
       </tbody>
     </table>
 
-    <form method="get" action="{% url 'start_day' %}">
-      <button type="submit" class="basic-button">Starting Your Day?</button>
-    </form>
-
     {% if request.user.is_staff %}
       <div class="schedule-container">
-        <label for="day-select" class="schedule-label"> Select a Day to Schedule Clients:</label>
+        <label for="day-select" class="schedule-label"> Select a Day to Schedule Dogs:</label>
         <select id="day-select" name="day_of_week" class="basic-select" onchange="redirectToSchedule(this.value)">
           <option value="">Select...</option>
           <option value="monday">Monday</option>
@@ -49,6 +45,8 @@
           <option value="wednesday">Wednesday</option>
           <option value="thursday">Thursday</option>
           <option value="friday">Friday</option>
+            <option value="saturday">Saturday</option>
+            <option value="sunday">Sunday</option>
         </select>
       </div>
     {% endif %}
@@ -126,23 +124,6 @@
       text-decoration: underline;
     }
 
-    .basic-button {
-      margin-top: 20px;
-      padding: 12px 20px;
-      background-color: #4b5592;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      font-weight: bold;
-      cursor: pointer;
-      text-align: center;
-      transition: background-color 0.3s ease-in-out;
-    }
-
-    .basic-button:hover {
-      background-color: #3a4378;
-    }
-
     .schedule-container {
       margin-top: 20px;
     }
@@ -160,7 +141,6 @@
       font-size: 1rem;
       cursor: pointer;
     }
-
 
     @media (max-width: 900px) {
       .calendar-title {
@@ -192,5 +172,4 @@
       }
     }
   </style>
-
 {% endblock %}

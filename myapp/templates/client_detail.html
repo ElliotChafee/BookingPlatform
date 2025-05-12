@@ -11,16 +11,18 @@
     <p><strong>Phone:</strong> {{ client.phone }}</p>
     <p><strong>Address:</strong> {{ client.address }}</p>
     <p><strong>Time Window:</strong> {{ client.get_time_window_display }}</p>
-    <p><strong>Instructions:</strong> {{ client.instructions|default:"No instructions provided." }}</p>
+
+    <p><strong>Instructions:</strong></p>
+    <p>{{ client.instructions|linebreaksbr }}</p>
 
     {% if request.user.is_staff %}
-      <!-- Edit Client Button (Same Width as Delete Button) -->
+      <!-- Edit Client Button -->
       <a href="{% url 'edit_client' client.id %}" class="edit-button">Edit Client</a>
     {% endif %}
   </div>
 
   {% if request.user.is_staff %}
-    <!-- Delete Client Button (Slightly Raised) -->
+    <!-- Delete Client Button -->
     <div class="delete-container">
       <form method="post" action="{% url 'delete_client' client.id %}" onsubmit="return confirmDelete();">
         {% csrf_token %}
@@ -36,23 +38,35 @@
   </script>
 
   <style>
+    /* --- Main Client Card Styling --- */
     .client-details-container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      max-width: 500px;
-      margin: 0 auto;
+      background-color: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
       padding: 20px;
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+      max-width: 500px;
+      margin: 20px auto;
+      font-family: 'Arial', sans-serif;
+      text-align: center;
+      animation: popUp 0.5s ease; /* ✅ NEW pop animation */
     }
 
+    .client-details-container h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .client-details-container p {
+      font-size: 16px;
+      margin: 8px 0;
+      line-height: 1.4;
+    }
+
+    /* --- Buttons --- */
     .edit-button {
-      margin-top: 15px;
-      padding: 12px 15px;
-      width: 50%;
+      margin-top: 50px;
+      padding: 8px 12px;
+      width: 40%;
       background-color: #4b5592;
       color: white;
       border: none;
@@ -64,8 +78,8 @@
     }
 
     .edit-button:hover {
-        color:white;
       background-color: #3a4378;
+      color: white;
     }
 
     .delete-container {
@@ -82,7 +96,7 @@
     .delete-button {
       padding: 12px 15px;
       width: 100%;
-      background-color: red;
+      background-color: #747f89;
       color: white;
       border: none;
       border-radius: 5px;
@@ -93,7 +107,19 @@
     }
 
     .delete-button:hover {
-      background-color: darkred;
+      background-color: #464f57;
+    }
+
+    /* --- Pop Up Animation for Card --- */
+    @keyframes popUp {
+      0% {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
     }
   </style>
 

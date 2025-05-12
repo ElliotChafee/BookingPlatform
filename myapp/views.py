@@ -1,196 +1,45 @@
+from django.http import HttpResponseForbidden
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from .models import Client, WeeklyAssignment, Post, Comment, Message
-from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
-from geopy.geocoders import Nominatim
-from geopy.distance import geodesic
-from geopy.exc import GeocoderTimedOut
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils.timezone import now
-from .models import MileageEntry
+from django.db.models import Count
+import json
 from datetime import datetime, timedelta
 
 
+from geopy.geocoders import Nominatim
+from geopy.distance import geodesic
+from geopy.exc import GeocoderTimedOut
 
+from .models import Client, WeeklyAssignment, Post, Comment, Message, MileageEntry
+from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
 
-def is_admin(user):  # Checks if the user is an admin
+# ========== Utility Functions ==========
+
+def is_admin(user):
     return user.is_staff
 
-def home(request):  # Homepage
-    return render(request, 'home.html')
+import requests
 
-
-@login_required
-def client_list(request):  # List of all clients, grouped by category
-    clients = Client.objects.all().order_by('category')
-    grouped_clients = {}
-    for client in clients:
-        category_display = client.get_category_display()
-        if category_display not in grouped_clients:
-            grouped_clients[category_display] = []
-        grouped_clients[category_display].append(client)
-    return render(request, 'client_list.html', {'grouped_clients': grouped_clients})
-
-
-@login_required
-def my_clients(request):  # Displays clients assigned to the logged-in user
-    clients = Client.objects.filter(assigned_user=request.user).order_by('category')
-    grouped_clients = {}
-    for client in clients:
-        category_display = client.get_category_display()
-        if category_display not in grouped_clients:
-            grouped_clients[category_display] = []
-        grouped_clients[category_display].append(client)
-    return render(request, 'my_clients.html', {'grouped_clients': grouped_clients})
-
-
-def client_detail(request, client_id):  # Displays details of a specific client
-    client = get_object_or_404(Client, id=client_id)
-    return render(request, 'client_detail.html', {'client': client})
-
-
-@login_required
-@user_passes_test(is_admin)  # ✅ Only admins can access this page
-def add_client(request):
-    """ Allows admins to add new clients with address validation and optional image upload. """
-    if request.method == 'POST':
-        form = ClientForm(request.POST, request.FILES)
-        if form.is_valid():
-            client = form.save(commit=False)  # Save client but don't commit to DB yet
-            lat, lon = get_lat_lon(client.address)  # Validate address
-
-            if lat and lon:
-                client.latitude = lat
-                client.longitude = lon
-                client.save()  # ✅ Now save with valid address
-                return redirect('client_list')
-            else:
-                form.add_error('address', "Invalid address. Please enter a valid location.")
-    else:
-        form = ClientForm()
-
-    return render(request, 'add_client.html', {'form': form})
-
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # Allows admins to edit existing clients
-def edit_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-    if request.method == 'POST':
-        form = ClientForm(request.POST, instance=client)
-        if form.is_valid():
-            form.save()
-            return redirect('client_list')
-    else:
-        form = ClientForm(instance=client)
-    return render(request, 'edit_client.html', {'form': form, 'client': client})
-
-
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # Allows admins to assign clients to users
-def assign_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-    if request.method == 'POST':
-        form = AssignClientForm(request.POST, instance=client)
-        if form.is_valid():
-            form.save()
-            return redirect('client_list')
-    else:
-        form = AssignClientForm(instance=client)
-    return render(request, 'assign_client.html', {'form': form, 'client': client})
-
-
-@login_required
-def weekly_calendar(request):  # Displays only the logged-in user's assigned clients
-    assignments = WeeklyAssignment.objects.filter(user=request.user)  # Fetch only logged-in user's assignments
-    week_data = {day: [] for day, _ in WeeklyAssignment.DAYS_OF_WEEK}
-
-    for assignment in assignments:
-        week_data[assignment.day_of_week].append(assignment)
-
-    return render(request, 'weekly_calendar.html', {'week_data': week_data})
-
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)
-def assign_client_to_day(request, day_of_week):  # Allows admins to assign clients to a specific day
-    query = request.GET.get('q', '')  # Get search query from URL
-    clients = Client.objects.filter(name__icontains=query) if query else Client.objects.all()
-    users = User.objects.all()
-
-    if request.method == 'POST':
-        client_id = request.POST.get('client')
-        user_id = request.POST.get('user')
-
-        client = get_object_or_404(Client, id=client_id)
-        user = get_object_or_404(User, id=user_id)
-
-        WeeklyAssignment.objects.create(client=client, user=user, day_of_week=day_of_week)
-
-        return redirect('my_clients_by_day', day_of_week=day_of_week)  # Redirect back to My Clients for that day
-
-    return render(request, 'assign_client_day.html', {
-        'clients': clients,
-        'users': users,
-        'day_of_week': day_of_week,
-        'query': query
-    })
-
-
-
-
-@login_required
-def my_clients_by_day(request, day_of_week):
-    """ Displays assigned clients for the selected day, sorted by optimal route order. """
-
-    # Fetch clients assigned to the user for the selected day
-    assignments = WeeklyAssignment.objects.filter(user=request.user, day_of_week=day_of_week)
-
-    # Extract client locations
-    clients = [assignment.client for assignment in assignments if assignment.client.latitude and assignment.client.longitude]
-
-    if not clients:
-        return render(request, 'my_clients_by_day.html', {'assignments': [], 'day_of_week': day_of_week, 'error': 'No clients with valid locations found.'})
-
-    # Define the start location (could be company HQ or user's address)
-    start_location = (41.8781, -87.6298)  # Example: Chicago HQ
-
-    # Sort clients based on proximity to the start location
-    clients = sorted(clients, key=lambda c: geodesic(start_location, (c.latitude, c.longitude)).miles)
-
-    # Recreate assignments list in sorted order
-    sorted_assignments = sorted(assignments, key=lambda a: geodesic(start_location, (a.client.latitude, a.client.longitude)).miles)
-
-    return render(request, 'my_clients_by_day.html', {
-        'assignments': sorted_assignments,
-        'day_of_week': day_of_week
-    })
-
-
-
-class Command(BaseCommand):  # Resets weekly client assignments every Monday
-    help = "Reset weekly client assignments"
-
-    def handle(self, *args, **kwargs):
-        today = datetime.date.today()
-        if today.weekday() == 0:  # Monday
-            WeeklyAssignment.objects.all().delete()
-            self.stdout.write(self.style.SUCCESS('Weekly assignments have been reset.'))
-
-
-def get_lat_lon(address):
-    """ Converts an address into latitude and longitude using geopy. """
-    geolocator = Nominatim(user_agent="myapp")
+def get_lat_lon(address, timeout=3):
     try:
-        location = geolocator.geocode(address)
-        if location:
-            return location.latitude, location.longitude
-    except GeocoderTimedOut:
+        url = "https://nominatim.openstreetmap.org/search"
+        params = {
+            'q': address,
+            'format': 'json',
+            'limit': 1
+        }
+        response = requests.get(url, params=params, timeout=timeout)
+        response.raise_for_status()  # raise HTTPError for bad responses
+        data = response.json()
+        if data:
+            return float(data[0]['lat']), float(data[0]['lon'])
+    except (requests.RequestException, ValueError) as e:
         return None, None
-    return None, None
+
 
 def save_client_coordinates(client):
     if client.address and not client.latitude:
@@ -200,33 +49,408 @@ def save_client_coordinates(client):
             client.longitude = lon
             client.save()
 
+# ========== Homepage ==========
 
-@login_required
-def optimized_route(request):
-    """ Sorts clients from closest to farthest based on a starting location """
-
-    clients = Client.objects.exclude(latitude__isnull=True).exclude(
-        longitude__isnull=True)  # Only clients with coordinates
-
-    if not clients:
-        return render(request, 'route_map.html', {'error': 'No clients with valid addresses found.'})
-
-    # Define the start location (e.g., company headquarters)
-    start_location = (41.8781, -87.6298)  # Chicago HQ example
-
-    # Sort clients by distance from the starting location
-    clients = sorted(clients, key=lambda c: geodesic(start_location, (c.latitude, c.longitude)).miles)
-
-    return render(request, 'route_map.html', {'clients': clients})
-
-
-def home(request):  # ✅ Show all posts on the homepage
+def home(request):
     posts = Post.objects.all().order_by('-created_at')
     return render(request, 'home.html', {'posts': posts})
 
+@login_required
+def delete_post(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    if request.user != post.author and not request.user.is_staff:
+        return HttpResponseForbidden()
+
+    if request.method == 'POST':
+        post.delete()
+        return redirect('home')
+    return redirect('home')
+
+
+# ========== Client Views ==========
 
 @login_required
-@user_passes_test(lambda u: u.is_staff)  # ✅ Only admins can create posts
+def client_list(request):
+    clients = Client.objects.all().order_by('category')
+    grouped_clients = {}
+    for client in clients:
+        cat = client.get_category_display()
+        grouped_clients.setdefault(cat, []).append(client)
+    return render(request, 'client_list.html', {'grouped_clients': grouped_clients})
+
+@login_required
+def my_clients(request):
+    clients = Client.objects.filter(assigned_user=request.user).order_by('category')
+    grouped_clients = {}
+    for client in clients:
+        cat = client.get_category_display()
+        grouped_clients.setdefault(cat, []).append(client)
+    return render(request, 'my_clients.html', {'grouped_clients': grouped_clients})
+
+def client_detail(request, client_id):
+    client = get_object_or_404(Client, id=client_id)
+    return render(request, 'client_detail.html', {'client': client})
+
+@login_required
+@user_passes_test(is_admin)
+def add_client(request):
+    if request.method == 'POST':
+        form = ClientForm(request.POST, request.FILES)
+        if form.is_valid():
+            client = form.save(commit=False)
+            lat, lon = get_lat_lon(client.address)
+            if lat and lon:
+                client.latitude = lat
+                client.longitude = lon
+                client.save()
+                return redirect('client_list')
+            form.add_error('address', "Invalid address. Please enter a valid location.")
+    else:
+        form = ClientForm()
+    return render(request, 'add_client.html', {'form': form})
+
+@login_required
+@user_passes_test(is_admin)
+def edit_client(request, client_id):
+    client = get_object_or_404(Client, id=client_id)
+    form = ClientForm(request.POST or None, instance=client)
+    if form.is_valid():
+        form.save()
+        return redirect('client_detail', client_id=client.id)
+    return render(request, 'edit_client.html', {'form': form, 'client': client})
+
+@login_required
+@user_passes_test(is_admin)
+def delete_client(request, client_id):
+    client = get_object_or_404(Client, id=client_id)
+    if request.method == 'POST':
+        client.delete()
+        messages.success(request, f"Client '{client.name}' has been deleted.")
+        return redirect('client_list')
+    return render(request, 'delete_client.html', {'client': client})
+
+@login_required
+@user_passes_test(is_admin)
+def assign_client(request, client_id):
+    client = get_object_or_404(Client, id=client_id)
+    form = AssignClientForm(request.POST or None, instance=client)
+    if form.is_valid():
+        form.save()
+        return redirect('client_list')
+    return render(request, 'assign_client.html', {'form': form, 'client': client})
+
+# ========== Weekly Assignment Views ==========
+
+@login_required
+def weekly_calendar(request):
+    assignments = WeeklyAssignment.objects.filter(user=request.user)
+    week_data = {day: [] for day, _ in WeeklyAssignment.DAYS_OF_WEEK}
+
+    for assignment in assignments:
+        if assignment.day_of_week in week_data:
+            week_data[assignment.day_of_week].append(assignment)
+        else:
+            # Optionally: log or handle invalid day assignments
+            print(f"Warning: Skipping assignment with invalid day '{assignment.day_of_week}'")
+
+    today = now().date()
+    start_mileage_exists = MileageEntry.objects.filter(user=request.user, date=today, entry_type="start").exists()
+    return render(request, 'weekly_calendar.html', {
+        'week_data': week_data,
+        'start_mileage_exists': start_mileage_exists
+    })
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+from .models import Client, WorkerDogRelationship
+
+from django.views.decorators.csrf import csrf_exempt
+
+@login_required
+@csrf_exempt  # Needed because we're using fetch manually
+def update_has_met(request):
+    if request.method == 'POST':
+        worker = request.user
+        client_id = request.POST.get('client_id')
+        has_met = request.POST.get('has_met') == 'true'
+
+        dog = get_object_or_404(Client, id=client_id)
+        relationship, _ = WorkerDogRelationship.objects.get_or_create(worker=worker, dog=dog)
+        relationship.has_met = has_met
+        relationship.save()
+        return redirect('weekly_calendar')
+    return redirect('weekly_calendar')
+
+
+
+@login_required
+@user_passes_test(is_admin)
+def assign_client_to_day(request, day_of_week):
+    query = request.GET.get('q', '')
+    clients = Client.objects.filter(name__icontains=query) if query else Client.objects.all()
+    users = User.objects.all()
+    if request.method == 'POST':
+        client_id = request.POST.get('client')
+        user_id = request.POST.get('user')
+        client = get_object_or_404(Client, id=client_id)
+        user = get_object_or_404(User, id=user_id)
+        WeeklyAssignment.objects.create(client=client, user=user, day_of_week=day_of_week)
+        return redirect('@login_required')
+
+
+@login_required
+def my_clients_by_day(request, day_of_week):
+    assignments = WeeklyAssignment.objects.filter(user=request.user, day_of_week=day_of_week)
+    clients = [a.client for a in assignments if a.client.latitude and a.client.longitude]
+
+    today = now().date()
+    start_mileage_exists = MileageEntry.objects.filter(user=request.user, date=today, entry_type="start").exists()
+
+    if not clients:
+        return render(request, 'my_clients_by_day.html', {
+            'assignments': [],
+            'day_of_week': day_of_week,
+            'error': 'No clients with valid locations found.',
+            'start_mileage_exists': start_mileage_exists,
+        })
+
+    start_location = (41.8781, -87.6298)  # fallback starting point
+    sorted_assignments = sorted(assignments,
+                                key=lambda a: geodesic(start_location, (a.client.latitude, a.client.longitude)).miles)
+
+    return render(request, 'my_clients_by_day.html', {
+        'assignments': sorted_assignments,
+        'day_of_week': day_of_week,
+        'start_mileage_exists': start_mileage_exists,
+    })
+
+    from .models import WorkerDogRelationship
+    already_met_ids = WorkerDogRelationship.objects.filter(worker=request.user, has_met=True).values_list('dog_id', flat=True)
+
+    return render(request, 'my_clients_by_day.html', {
+        'assignments': assignments,
+        'day_of_week': day_of_week,
+        'already_met_ids': already_met_ids,
+    })
+
+# ========== Daily Scheduling Views ==========
+
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.shortcuts import render
+from datetime import datetime, timedelta
+from .models import User, Client, WeeklyAssignment, WorkerDogRelationship
+
+@login_required
+@user_passes_test(is_admin)
+def schedule_day(request, day_of_week):
+    time_slots = ["9-11", "11-1", "1-3", "3-5"]
+    schedule = {slot: WeeklyAssignment.objects.filter(day_of_week=day_of_week, time_slot=slot) for slot in time_slots}
+    today = datetime.today()
+    days_mapping = {
+        "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+        "friday": 4, "saturday": 5, "sunday": 6
+    }
+    today_weekday = today.weekday()
+    selected_date = today + timedelta(days=(days_mapping[day_of_week] - today_weekday) % 7)
+
+    workers = User.objects.all()
+    dogs = Client.objects.all()
+    services = ["Taxi Service", "Grooming", "Overnight", "Boarding", "Field Trip", "Yard Cleanup"]
+
+    dogs_met_by_worker = {
+        str(worker.id): list(WorkerDogRelationship.objects.filter(worker=worker, has_met=True).values_list('dog_id', flat=True))
+        for worker in workers
+    }
+    dogs_met_by_worker_json = json.dumps(dogs_met_by_worker)
+
+    return render(request, "schedule_day.html", {
+        'day_of_week': day_of_week,
+        'selected_date': selected_date.strftime("%B %d, %Y"),
+        'workers': workers,
+        'dogs': dogs,
+        'services': services,
+        'dogs_met_by_worker_json': dogs_met_by_worker_json,
+    })
+
+
+from django.views.decorators.csrf import csrf_exempt
+
+@login_required
+def end_day_and_save_met(request, day_of_week):
+    worker = request.user
+    today = now().date()
+
+    if request.method == 'POST':
+        selected_dog_ids = request.POST.getlist('met_dogs')
+        for dog in Client.objects.all():
+            relationship, _ = WorkerDogRelationship.objects.get_or_create(worker=worker, dog=dog)
+            relationship.has_met = str(dog.id) in selected_dog_ids
+            relationship.save()
+
+        if 'mileage' in request.POST:
+            mileage = request.POST.get('mileage')
+            entry_type = request.POST.get('entry_type')
+            if mileage and entry_type in ['start', 'end']:
+                MileageEntry.objects.create(user=worker, mileage=mileage, entry_type=entry_type, date=today)
+                return redirect('weekly_calendar')
+            else:
+                messages.error(request, "Mileage or entry type missing.")
+                return redirect('weekly_calendar')
+
+    return redirect('weekly_calendar')
+
+
+
+
+@login_required
+@user_passes_test(is_admin)
+def schedule_client(request, day_of_week, time_slot):
+    clients = Client.objects.all()
+    workers = User.objects.all()
+    if request.method == "POST":
+        client_name = request.POST.get("client_name", "").strip()
+        worker_id = request.POST.get("worker")
+        recurring = "recurring" in request.POST
+        client = Client.objects.filter(name__iexact=client_name).first()
+        if not client:
+            messages.error(request, "No client matches the given name. Please try again.")
+            return redirect("schedule_client", day_of_week=day_of_week, time_slot=time_slot)
+        worker = get_object_or_404(User, id=worker_id)
+        WeeklyAssignment.objects.create(
+            client=client, user=worker, day_of_week=day_of_week,
+            time_slot=time_slot, recurring=recurring
+        )
+        messages.success(request, f"{client.name} has been assigned to {worker.username} on {day_of_week} at {time_slot}.")
+        return redirect("schedule_day", day_of_week=day_of_week)
+    return render(request, "schedule_client.html", {
+        "day_of_week": day_of_week,
+        "time_slot": time_slot,
+        "clients": clients,
+        "workers": workers
+    })
+
+@login_required
+@user_passes_test(lambda u: u.is_staff)
+def unassign_client(request, assignment_id):
+    assignment = get_object_or_404(WeeklyAssignment, id=assignment_id)
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'delete':
+            assignment.delete()
+            messages.success(request, f"{assignment.client.name} was removed from the schedule.")
+            return redirect('schedule_day', day_of_week=assignment.day_of_week)
+        elif action == 'reassign':
+            new_user_id = request.POST.get('worker')
+            new_user = get_object_or_404(User, id=new_user_id)
+            assignment.user = new_user
+            assignment.save()
+            messages.success(request, f"{assignment.client.name} was reassigned to {new_user.username}.")
+            return redirect('schedule_day', day_of_week=assignment.day_of_week)
+
+    workers = User.objects.exclude(id=assignment.user.id)
+    return render(request, 'unassign_confirm.html', {
+        'assignment': assignment,
+        'workers': workers
+    })
+
+
+
+
+
+
+# ========== Mileage Views ==========
+
+@login_required
+def start_day(request):
+    today = now().date()
+    if MileageEntry.objects.filter(user=request.user, date=today, entry_type="start").exists():
+        messages.error(request, "You have already started your day.")
+        return redirect('weekly_calendar')
+    if request.method == 'POST':
+        mileage = request.POST.get('mileage')
+        if mileage:
+            MileageEntry.objects.create(user=request.user, mileage=mileage, entry_type="start")
+            messages.success(request, "Start of day mileage recorded.")
+            return redirect('weekly_calendar')
+    return render(request, 'start_day.html')
+
+@login_required
+def end_day(request):
+    today = now().date()
+    if MileageEntry.objects.filter(user=request.user, date=today, entry_type="end").exists():
+        messages.error(request, "You have already ended your day.")
+        return redirect('weekly_calendar')
+    if request.method == 'POST':
+        mileage = request.POST.get('mileage')
+        if mileage:
+            MileageEntry.objects.create(user=request.user, mileage=mileage, entry_type="end")
+            messages.success(request, "End of day mileage recorded.")
+            return redirect('weekly_calendar')
+    return render(request, 'end_day.html')
+
+# ========== Route Optimization ==========
+
+def optimized_route(user, day_of_week, start_location):
+    assignments = WeeklyAssignment.objects.filter(user=user, day_of_week=day_of_week).select_related("client")
+    time_slots = {"9-11": [], "11-1": [], "1-3": [], "3-5": []}
+    for assignment in assignments:
+        time_slots[assignment.time_slot].append(assignment.client)
+
+    def sort_by_proximity(clients, start_point):
+        if not clients:
+            return []
+        sorted_clients = []
+        current_point = start_point
+        while clients:
+            next_client = min(clients, key=lambda c: geodesic(
+                (current_point.latitude, current_point.longitude),
+                (c.latitude, c.longitude)).miles)
+            sorted_clients.append(next_client)
+            current_point = next_client
+            clients.remove(next_client)
+        return sorted_clients
+
+    route = []
+    current_location = start_location
+    for slot in ["9-11", "11-1", "1-3", "3-5"]:
+        if time_slots[slot]:
+            sorted_clients = sort_by_proximity(time_slots[slot], current_location)
+            route.extend([(client, slot) for client in sorted_clients])
+            current_location = sorted_clients[-1] if sorted_clients else current_location
+    return route
+
+@login_required
+def optimized_route_view(request, day_of_week):
+    user = request.user
+    start_location = (user.latitude, user.longitude) if hasattr(user, 'latitude') and hasattr(user, 'longitude') else (0, 0)
+    route = optimized_route(user, day_of_week, start_location)
+    return render(request, "optimized_route.html", {
+        "optimized_route": route,
+        "day_of_week": day_of_week
+    })
+
+# ========== Blog / Chat ==========
+
+@login_required
+def post_detail(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+
+    if request.method == 'POST':
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            comment = form.save(commit=False)
+            comment.user = request.user
+            comment.post = post
+            comment.save()
+            return redirect('post_detail', post_id=post.id)
+    else:
+        form = CommentForm()
+
+    return render(request, 'post_detail.html', {'post': post, 'form': form})
+
+@login_required
+@user_passes_test(is_admin)
 def create_post(request):
     if request.method == 'POST':
         form = PostForm(request.POST, request.FILES)
@@ -237,9 +461,24 @@ def create_post(request):
             return redirect('home')
     else:
         form = PostForm()
-
     return render(request, 'create_post.html', {'form': form})
 
+
+@login_required
+def edit_post(request, post_id):
+    post = get_object_or_404(Post, id=post_id)
+    if request.user != post.author:
+        return HttpResponseForbidden("You are not allowed to edit this post.")
+
+    if request.method == 'POST':
+        form = PostForm(request.POST, request.FILES, instance=post)
+        if form.is_valid():
+            form.save()
+            return redirect('home')
+    else:
+        form = PostForm(instance=post)
+
+    return render(request, 'edit_post.html', {'form': form, 'post': post})
 
 @login_required
 def add_comment(request, post_id):
@@ -254,124 +493,83 @@ def add_comment(request, post_id):
             return redirect('home')
     else:
         form = CommentForm()
-
     return render(request, 'add_comment.html', {'form': form, 'post': post})
 
 def chat_page(request):
-    messages = Message.objects.order_by("-timestamp")[:50]  # Show last 50 messages
+    messages = Message.objects.order_by("-timestamp")[:50]
     return render(request, "chat.html", {"messages": messages})
 
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # ✅ Only staff can delete clients
-def delete_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-
-    if request.method == 'POST':
-        client.delete()
-        messages.success(request, f"Client '{client.name}' has been deleted.")
-        return redirect('client_list')  # ✅ Redirect to client list after deletion
-
-    return render(request, 'delete_client.html', {'client': client})
+# ========== Admin Panel ==========
 
 
 @login_required
-def start_day(request):
-    """ Prompt user to enter current mileage and redirect to today's client list """
+@user_passes_test(is_admin)
+def admin_panel(request):
+    users = User.objects.all()
+    mileage_reports = {}
+    today = now().date()
 
-    if request.method == 'POST':
-        mileage = request.POST.get('mileage')
+    for user in users:
+        start = MileageEntry.objects.filter(user=user, entry_type="start", date=today).first()
+        end = MileageEntry.objects.filter(user=user, entry_type="end", date=today).first()
+        total = max(0, end.mileage - start.mileage) if start and end else "N/A"
 
-        if mileage:
-            MileageEntry.objects.create(user=request.user, mileage=mileage, date=now().date())
-            today = datetime.today().strftime('%A').lower()  # Get today's day name in lowercase
-            return redirect('my_clients_by_day', day_of_week=today)  # ✅ Redirect to today's clients
+        mileage_reports[user.username] = {
+            'start_mileage': start.mileage if start else "N/A",
+            'end_mileage': end.mileage if end else "N/A",
+            'total_miles': total
+        }
 
-    return render(request, 'start_day.html')
+    client_reports = WeeklyAssignment.objects.filter(date=today).values('user__username').annotate(total_clients=Count('client')) \
+                      if hasattr(WeeklyAssignment, 'date') else []
 
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # ✅ Only admins can edit clients
-def edit_client(request, client_id):
-    client = get_object_or_404(Client, id=client_id)
-
-    if request.method == 'POST':
-        form = ClientForm(request.POST, instance=client)
-        if form.is_valid():
-            form.save()
-            return redirect('client_detail', client_id=client.id)  # ✅ Redirect back to client details page
-    else:
-        form = ClientForm(instance=client)
-
-    return render(request, 'edit_client.html', {'form': form, 'client': client})
-
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # ✅ Admins only
-def schedule_day(request, day_of_week):
-    """ View to display time slots and assigned clients for a given day. """
-    time_slots = ["9-11", "11-1", "1-3", "3-5"]
-    schedule = {slot: WeeklyAssignment.objects.filter(day_of_week=day_of_week, time_slot=slot) for slot in time_slots}
-
-    # ✅ Calculate the date for the selected day
-    today = datetime.today()
-    days_mapping = {
-        "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
-        "friday": 4, "saturday": 5, "sunday": 6
-    }
-    today_weekday = today.weekday()
-    selected_date = today + timedelta(days=(days_mapping[day_of_week] - today_weekday) % 7)
-
-    return render(request, 'schedule_day.html', {
-        'day_of_week': day_of_week,
-        'selected_date': selected_date.strftime("%B %d, %Y"),  # ✅ Format: "March 10, 2025"
-        'schedule': schedule,
+    return render(request, 'admin_panel.html', {
+        'mileage_reports': mileage_reports,
+        'client_reports': client_reports
     })
 
 @login_required
-@user_passes_test(lambda u: u.is_staff)  # ✅ Admin-only access
-def schedule_client(request, day_of_week, time_slot):
-    """ Schedules a client for a specific day and time slot. """
+@user_passes_test(is_admin)
+def admin_history(request):
+    users = User.objects.all()
+    today = now().date()
+    mileage_history = []
 
-    clients = Client.objects.all()
-    workers = User.objects.all()
+    for user in users:
+        daily_stats = []
+        for i in range(14):
+            date = today - timedelta(days=i)
+            start = MileageEntry.objects.filter(user=user, entry_type="start", date=date).first()
+            end = MileageEntry.objects.filter(user=user, entry_type="end", date=date).first()
+            total = (end.mileage - start.mileage) if start and end else None
+            client_count = WeeklyAssignment.objects.filter(user=user, date=date).count() \
+                            if hasattr(WeeklyAssignment, 'date') else "?"
 
-    if request.method == "POST":
-        client_name = request.POST.get("client_name", "").strip()
-        worker_id = request.POST.get("worker")
-        recurring = "recurring" in request.POST
+            daily_stats.append({
+                'date': date,
+                'start': start.mileage if start else None,
+                'end': end.mileage if end else None,
+                'miles': total,
+                'clients': client_count
+            })
 
-        # ✅ Try to find the client (case-insensitive)
-        client = Client.objects.filter(name__iexact=client_name).first()
+        mileage_history.append({
+            'user': user,
+            'stats': daily_stats
+        })
 
-        if not client:
-            messages.error(request, "No client matches the given name. Please try again.")
-            return redirect("schedule_client", day_of_week=day_of_week, time_slot=time_slot)
-
-        # ✅ Get worker from dropdown
-        worker = get_object_or_404(User, id=worker_id)
-
-        # ✅ Ensure time_slot is correctly passed and saved
-        WeeklyAssignment.objects.create(
-            client=client, user=worker, day_of_week=day_of_week,
-            time_slot=time_slot, recurring=recurring
-        )
-
-        messages.success(request, f"{client.name} has been assigned to {worker.username} on {day_of_week} at {time_slot}.")
-        return redirect("schedule_day", day_of_week=day_of_week)
-
-    return render(request, "schedule_client.html", {
-        "day_of_week": day_of_week,
-        "time_slot": time_slot,
-        "clients": clients,
-        "workers": workers
+    return render(request, 'admin_history.html', {
+        'mileage_history': mileage_history
     })
 
-@login_required
-@user_passes_test(lambda u: u.is_staff)  # Only admins can unassign
-def unassign_client(request, assignment_id):
-    assignment = get_object_or_404(WeeklyAssignment, id=assignment_id)
-    day_of_week = assignment.day_of_week  # Store the day before deleting
 
-    assignment.delete()  # Remove assignment from database
+# ========== Management Command ==========
 
-    return redirect("schedule_day", day_of_week=day_of_week)
+class Command(BaseCommand):
+    help = "Reset weekly client assignments"
+
+    def handle(self, *args, **kwargs):
+        today = datetime.date.today()
+        if today.weekday() == 0:
+            WeeklyAssignment.objects.all().delete()
+            self.stdout.write(self.style.SUCCESS('Weekly assignments have been reset.'))

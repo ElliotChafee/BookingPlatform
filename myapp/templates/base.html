@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Django App{% endblock %}</title>
+    <title>{% block title %}Django App{% endblock %}</title>  <!-- ✅ Only One Block Title -->
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
 
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
     <style>
-        /* ✅ Navbar Styling */
         .bottom-navbar {
             background-color: #4b5592;
             padding: 10px 0;
@@ -73,6 +77,12 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'client_list' %}">All Clients</a>
                 </li>
+
+                {% if request.user.is_staff %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'admin_panel' %}">Admin Panel</a>
+                    </li>
+                {% endif %}
 
                 {% if request.user.is_authenticated %}
                     <li class="nav-item">

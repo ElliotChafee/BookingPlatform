@@ -1,104 +1,190 @@
 {% extends "base.html" %}
 
 {% block title %}
-  Schedule for {{ day_of_week|title }}
+Schedule for {{ day_of_week|title }}
 {% endblock %}
 
 {% block content %}
-  <h1>  &ensp;&ensp;&ensp;&ensp;&ensp;&ensp;Schedule for {{ day_of_week|title }} - {{ selected_date }}</h1>
+<div class="schedule-container">
+  <h1 class="schedule-title">Schedule for {{ day_of_week|title }} - {{ selected_date }}</h1>
 
-  <table class="schedule-table">
-    <thead>
-      <tr>
-        <th>Time Slot</th>
-        <th>Assigned Clients</th>
-        <th>Assign</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for time_slot, assignments in schedule.items %}
-        <tr>
-          <td><strong>{{ time_slot }}</strong></td>
-          <td>
-            {% for assignment in assignments %}
-              <div class="assignment-container">
-                <span class="client-name">{{ assignment.client.name }} ({{ assignment.user.username }})</span>
-                {% if request.user.is_staff %}
-                  <form method="post" action="{% url 'unassign_client' assignment.id %}" class="unassign-form">
-                    {% csrf_token %}
-                    <button type="submit" class="basic-button remove-button">❌</button>
-                  </form>
-                {% endif %}
-              </div>
-            {% empty %}
-              <p class="no-clients">No Clients Scheduled</p>
-            {% endfor %}
-          </td>
-          <td>
-            <a href="{% url 'schedule_client' day_of_week time_slot %}" class="assign-button">+ Schedule Client</a>
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="scheduler-layout">
 
-  <style>
-    .schedule-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
+    <!-- Workers and Services Column -->
+    <div class="workers-column">
+      <div class="workers-header">Workers</div>
+      <div class="scrollable-workers">
+        {% for worker in workers %}
+          <div class="worker-slot" data-worker-id="{{ worker.id }}" data-is-worker="true" ondragover="allowDrop(event)" ondrop="drop(event, this)">
+            <div class="worker-name">{{ worker.username }}</div>
+            <div class="dog-drop-zone"></div>
+          </div>
+        {% endfor %}
+        <hr>
+        <div class="workers-header">Other Services</div>
+        {% for service in services %}
+          <div class="worker-slot" data-worker-id="{{ service }}" data-is-worker="false" ondragover="allowDrop(event)" ondrop="drop(event, this)">
+            <div class="worker-name">{{ service }}</div>
+            <div class="dog-drop-zone"></div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  <div class="dogs-pool" id="dogsPool" ondragover="allowDrop(event)" ondrop="dropToPool(event)">
+<h3 style="text-align: center;">Available Dogs</h3>
+  {% for assignment in assignments %}
+    <div class="dog-card" draggable="true" id="dog-{{ assignment.client.id }}">
+      {{ assignment.client.name }} ({{ assignment.client.walk_length }}) {{ assignment.time_slot }}
+      {% if assignment.client.flag_unmet %}
+        <span class="flag">⚠️</span>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+  </div>
+</div>
+
+<script>
+const dogsMetByWorker = {{ dogs_met_by_worker_json|safe }};
+
+function allowDrop(ev) {
+  ev.preventDefault();
+}
+
+function drag(ev) {
+  ev.dataTransfer.setData("text", ev.target.id);
+}
+
+function drop(ev, dropZone) {
+  ev.preventDefault();
+  const dogId = ev.dataTransfer.getData("text");
+  const dogCard = document.getElementById(dogId);
+
+  // Remove any previous warning
+  const oldFlag = dogCard.querySelector('.flag');
+  if (oldFlag) oldFlag.remove();
+
+  const isWorker = dropZone.dataset.isWorker === "true";
+  const workerId = dropZone.dataset.workerId;
+
+  if (isWorker) {
+    // Only apply warning logic for real workers
+    const dogPureId = dogId.replace('dog-', '');
+    if (!dogsMetByWorker[workerId] || !dogsMetByWorker[workerId].includes(dogPureId)) {
+      const flag = document.createElement('span');
+      flag.classList.add('flag');
+      flag.innerHTML = '⚠️';
+      flag.title = `${dropZone.querySelector('.worker-name').innerText} has not met ${dogCard.dataset.dogName}`;
+      dogCard.appendChild(flag);
     }
+  }
 
-    .schedule-table th,
-    .schedule-table td {
-      border: 1px solid #ccc;
-      padding: 10px;
-      text-align: center;
-    }
+  dropZone.querySelector('.dog-drop-zone').appendChild(dogCard);
+}
 
-    .assign-button {
-      padding: 5px 10px;
-      background-color: #4b5592;
-      color: white;
-      border-radius: 5px;
-      text-decoration: none;
-      font-weight: bold;
-    }
+function dropToPool(ev) {
+  ev.preventDefault();
+  const dogId = ev.dataTransfer.getData("text");
+  const dogCard = document.getElementById(dogId);
 
-    .assign-button:hover {
-      background-color: #3a4378;
-    }
+  // Remove any flags when going back to pool
+  const oldFlag = dogCard.querySelector('.flag');
+  if (oldFlag) oldFlag.remove();
 
-    .assignment-container {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 5px 10px;
-      border-bottom: 1px solid #ddd;
-    }
+  document.getElementById('dogsPool').appendChild(dogCard);
+}
 
-    .client-name {
-      font-size: 1rem;
-      color: black;
-    }
+document.addEventListener("DOMContentLoaded", function() {
+  document.querySelectorAll('.dog-card').forEach(card => {
+    card.addEventListener('dragstart', drag);
+  });
+});
+</script>
 
-    .basic-button.remove-button {
-      background-color: #ffffff;
-      color: white;
-      padding: 3px 6px;
-      font-size: 0.8rem;
-      border-radius: 3px;
-      border: none;
-      cursor: pointer;
-    }
+<style>
+.schedule-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+}
 
-    .basic-button.remove-button:hover {
-      background-color: #ffffff;
-    }
+.schedule-title {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
 
-    .no-clients {
-      font-size: 1rem;
-      color: gray;
-    }
-  </style>
+.scheduler-layout {
+  display: flex;
+  width: 90%;
+  max-width: 1200px;
+  gap: 20px;
+}
+
+.workers-column {
+  flex: 3;
+  background: #f8f8f8;
+  padding: 10px;
+  border-radius: 8px;
+  height: 70vh;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+  min-width: 250px;
+}
+
+.workers-header {
+  font-weight: bold;
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+}
+
+.worker-slot {
+  background: white;
+  padding: 8px;
+  border-radius: 5px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.worker-name {
+  font-weight: bold;
+  text-align: center;
+}
+
+.dog-drop-zone {
+  min-height: 30px;
+}
+
+.dogs-pool {
+  flex: 1;
+  background: #eef2f5;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  height: 70vh;
+  overflow-y: auto;
+}
+
+.dog-card {
+  background: white;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: grab;
+}
+
+.flag {
+  margin-left: 5px;
+  color: red;
+  font-size: 1.2rem;
+}
+</style>
+
 {% endblock %}

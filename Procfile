@@ -1,2 +1,2 @@
-web: gunicorn NameofProject.wsgi --log-file -
+web: gunicorn AmandaEverythingPets.wsgi --log-file -
 
