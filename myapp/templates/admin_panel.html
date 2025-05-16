@@ -77,10 +77,97 @@
   background-color: #3a4378;
 }
 
+.admin-tools-container {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.toggle-button {
+  background-color: #4b5592;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.toggle-button:hover {
+  background-color: #3a4378;
+}
+
+.admin-tools-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-tools-menu.hidden {
+  display: none;
+}
+
+.admin-tools-container {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.toggle-button {
+  background-color: #4b5592;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.toggle-button:hover {
+  background-color: #3a4378;
+}
+
+.admin-tools-menu {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.4s ease-out;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+
+.admin-tools-menu.expanded {
+  max-height: 500px;
+  transition: max-height 0.5s ease-in;
+}
+
+.admin-tools-menu.collapsed {
+  max-height: 0;
+}
+
+
+
   </style>
 
-    <div style="text-align: center; margin-top: 30px;">
-<a href="{% url 'admin_history' %}" class="basic-button">View 2-Week History</a>
+
+
+<div class="admin-tools-container">
+  <button class="toggle-button" onclick="toggleAdminTools()">Admin Tools</button>
+  <div id="admin-tools-menu" class="admin-tools-menu collapsed">
+    <a href="{% url 'admin_history' %}" class="basic-button">View 2-Week History</a>
+    <a href="{% url 'manage_workers' %}" class="basic-button">Manage Workers</a>
+  </div>
 </div>
+
+<script>
+  function toggleAdminTools() {
+    const menu = document.getElementById("admin-tools-menu");
+    menu.classList.toggle("collapsed");
+    menu.classList.toggle("expanded");
+  }
+</script>
+
 
 {% endblock %}

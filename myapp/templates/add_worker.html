@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Add New Worker{% endblock %}
+
+{% block content %}
+<div class="form-container">
+  <h1 class="page-title">Add New Worker</h1>
+
+  <div class="form-card">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+     {% for field in form %}
+ {% if field.widget_type == 'checkbox' %}
+  <div class="form-group checkbox-line">
+    <input type="checkbox" name="{{ field.name }}" id="{{ field.id_for_label }}" {% if field.value %}checked{% endif %}>
+    <label for="{{ field.id_for_label }}">Give admin access?</label>
+  </div>
+
+  {% else %}
+    <div class="form-group">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}
+        <div class="form-error">{{ field.errors|striptags }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endfor %}
+
+      <button type="submit" class="basic-button">Create Worker</button>
+    </form>
+  </div>
+</div>
+
+<style>
+  .form-container {
+    max-width: 500px;
+    margin: 50px auto;
+    padding: 20px;
+  }
+
+  .page-title {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 25px;
+  }
+
+  .form-card {
+    background: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 6px;
+    color: #333;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+
+  .form-error {
+    margin-top: 5px;
+    color: red;
+    font-size: 0.9rem;
+  }
+
+.checkbox-group {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.checkbox-inline {
+  display: flex;
+  align-items: center;
+  font-weight: bold;
+  gap: 10px;
+}
+
+
+  .basic-button {
+    display: inline-block;
+    background-color: #4b5592;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .basic-button:hover {
+    background-color: #3a4378;
+  }
+
+  .checkbox-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.checkbox-line input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+    position: relative;
+  top: -3px;
+    transform: scale(0.8);
+  margin: 0;
+}
+
+</style>
+{% endblock %}

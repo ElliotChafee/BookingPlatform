@@ -8,8 +8,11 @@ urlpatterns = [
     path('post/<int:post_id>/edit/', edit_post, name='edit_post'),
     path('accounts/login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
     path('update-has-met/', update_has_met, name='update_has_met'),
-    path('calendar/end_day_and_save_met/<str:day_of_week>/', views.end_day_and_save_met, name='end_day_and_save_met'),
+    path('admin-panel/add-worker/', views.add_worker, name='add_worker'),
+    path('admin-panel/manage-workers/', views.manage_workers, name='manage_workers'),
 
+    path('admin-panel/delete-worker/<int:user_id>/', views.delete_worker, name='delete_worker'),
+    path('calendar/end_day_and_save_met/<str:day_of_week>/', views.end_day_and_save_met, name='end_day_and_save_met'),
     path('calendar/end_day/<str:day_of_week>/', views.end_day_and_save_met, name='end_day_and_save_met'),
     path('admin-panel/history/', views.admin_history, name='admin_history'),
     path('post/<int:post_id>/', post_detail, name='post_detail'),

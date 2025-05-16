@@ -501,6 +501,38 @@ def chat_page(request):
 
 # ========== Admin Panel ==========
 
+from django.contrib.auth.forms import UserCreationForm
+
+from .forms import WorkerCreationForm  # Make sure this import is at the top
+
+@login_required
+@user_passes_test(is_admin)
+def add_worker(request):
+    if request.method == 'POST':
+        form = WorkerCreationForm(request.POST)
+        if form.is_valid():
+            worker = form.save(commit=False)
+            worker.is_staff = form.cleaned_data.get('is_staff', False)
+            worker.save()
+            messages.success(request, f"Worker {worker.username} added.")
+            return redirect('manage_workers')
+    else:
+        form = WorkerCreationForm()
+    return render(request, 'add_worker.html', {'form': form})
+
+
+@login_required
+@user_passes_test(is_admin)
+def delete_worker(request, user_id):
+    user = get_object_or_404(User, id=user_id)
+    if request.method == 'POST':
+        user.delete()
+        messages.success(request, f"Worker {user.username} deleted.")
+    return redirect('manage_workers')
+
+
+from django.contrib.auth.models import User
+from .models import WorkerDogRelationship, WeeklyAssignment
 
 @login_required
 @user_passes_test(is_admin)
@@ -527,6 +559,13 @@ def admin_panel(request):
         'mileage_reports': mileage_reports,
         'client_reports': client_reports
     })
+
+@login_required
+@user_passes_test(is_admin)
+def manage_workers(request):
+    workers = User.objects.filter(is_staff=False)
+    return render(request, 'manage_workers.html', {'workers': workers})
+
 
 @login_required
 @user_passes_test(is_admin)
