@@ -22,7 +22,7 @@ class ClientForm(forms.ModelForm):
     class Meta:
         model = Client
         fields = [
-            'owner_name', 'dog_name', 'name', 'email',
+            'owner_name', 'dog_name', 'email',
             'phone_primary', 'phone_secondary', 'address',
             'code_or_key', 'high_risk', 'time_window', 'walk_length',
             'category', 'instructions', 'profile_picture'

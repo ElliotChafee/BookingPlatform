@@ -3,8 +3,8 @@
 {% block title %}Login{% endblock %}
 
 {% block content %}
-  <div class="login-container">
-    <h2 class="login-title">Welcome!</h2>
+  <div class="login-container fade-in-slide">
+    <h2 class="login-title">🐾 Welcome Back!</h2>
 
     <form method="post" class="login-form">
       {% csrf_token %}
@@ -19,7 +19,13 @@
         {{ form.password }}
       </div>
 
-      <button type="submit" class="basic-button"> Login</button>
+      {% if form.non_field_errors %}
+        <div class="form-errors">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <button type="submit" class="basic-button login-button">Login</button>
     </form>
   </div>
 
@@ -29,40 +35,93 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      margin-top: 50px;
+      margin-top: 80px;
+      padding: 20px;
     }
 
     .login-title {
-      font-size: 2rem;
+      font-size: 2.5rem;
       font-weight: bold;
-      margin-bottom: 20px;
+      margin-bottom: 10px;
+    }
+
+    .login-subtext {
+      font-size: 1rem;
+      color: #666;
+      margin-bottom: 30px;
+      opacity: 0;
+      animation: fadeIn 0.6s ease-out forwards;
+      animation-delay: 0.2s;
     }
 
     .login-form {
       width: 100%;
       max-width: 400px;
       text-align: left;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      animation: fadeIn 0.6s ease-out forwards;
+      animation-delay: 0.4s;
     }
 
     .form-group {
-      margin-bottom: 15px;
+      margin-bottom: 20px;
       display: flex;
       flex-direction: column;
-      align-items: center;
     }
 
     .form-group label {
       font-weight: bold;
       margin-bottom: 5px;
+      font-size: 0.95rem;
     }
 
     .form-group input {
       width: 100%;
-      padding: 10px;
+      padding: 12px;
       border-radius: 5px;
       border: 1px solid #ccc;
+      font-size: 1rem;
+      transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+
+    .form-group input:focus {
+      border-color: #4b5592;
+      box-shadow: 0 0 5px rgba(75, 85, 146, 0.3);
+      outline: none;
+    }
+
+    .login-button {
+      margin-top: 10px;
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+    }
+
+    .form-errors {
+      color: #a63a3a;
+      font-weight: bold;
+      margin-bottom: 15px;
       text-align: center;
     }
-  </style>
 
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in-slide {
+      opacity: 0;
+      animation: fadeSlide 0.6s ease-out forwards;
+    }
+  </style>
 {% endblock %}

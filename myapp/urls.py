@@ -6,6 +6,7 @@ from django.contrib.auth import views as auth_views
 
 urlpatterns = [
     path('post/<int:post_id>/edit/', edit_post, name='edit_post'),
+    path('accounts/login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
     path('update-has-met/', update_has_met, name='update_has_met'),
     path('calendar/end_day_and_save_met/<str:day_of_week>/', views.end_day_and_save_met, name='end_day_and_save_met'),
 
