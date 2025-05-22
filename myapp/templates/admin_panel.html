@@ -104,9 +104,6 @@
   align-items: center;
 }
 
-.admin-tools-menu.hidden {
-  display: none;
-}
 
 .admin-tools-container {
   text-align: center;
@@ -154,12 +151,16 @@
 
 
 <div class="admin-tools-container">
-  <button class="toggle-button" onclick="toggleAdminTools()">Admin Tools</button>
-  <div id="admin-tools-menu" class="admin-tools-menu collapsed">
+  <button class="toggle-button" onclick="toggleAdminTools()">⚙️ Admin Tools</button>
+    <div id="admin-tools-menu" class="admin-tools-menu collapsed">
     <a href="{% url 'admin_history' %}" class="basic-button">View 2-Week History</a>
-    <a href="{% url 'manage_workers' %}" class="basic-button">Manage Workers</a>
+    <a href="{% url 'add_worker' %}" class="basic-button">Add New Worker</a>
+    <a href="{% url 'add_client_user' %}" class="basic-button">Add New Client</a>
   </div>
 </div>
+
+
+
 
 <script>
   function toggleAdminTools() {

@@ -1,0 +1,30 @@
+{% extends "client/client_base.html" %}
+{% block title %}My Schedule{% endblock %}
+{% block content %}
+  <h2>Upcoming Walks</h2>
+
+  {% if assignments %}
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Dog Name</th>
+          <th>Day</th>
+          <th>Time Slot</th>
+          <th>Walker</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for assignment in assignments %}
+          <tr>
+            <td>{{ assignment.client.dog_name }}</td>
+            <td>{{ assignment.day_of_week|title }}</td>
+            <td>{{ assignment.get_time_slot_display }}</td>
+            <td>{{ assignment.user.get_full_name|default:assignment.user.username }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No walks scheduled yet.</p>
+  {% endif %}
+{% endblock %}

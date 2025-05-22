@@ -17,6 +17,11 @@ from geopy.exc import GeocoderTimedOut
 from .models import Client, WeeklyAssignment, Post, Comment, Message, MileageEntry
 from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
 
+@login_required
+def client_dashboard(request):
+    return render(request, 'client/dashboard.html')
+
+
 # ========== Utility Functions ==========
 
 def is_admin(user):
@@ -48,6 +53,32 @@ def save_client_coordinates(client):
             client.latitude = lat
             client.longitude = lon
             client.save()
+
+from django.contrib.auth.views import LoginView
+from django.shortcuts import redirect
+
+from django.contrib.auth.views import LoginView
+from django.shortcuts import redirect
+import logging
+
+logger = logging.getLogger(__name__)
+
+class CustomLoginView(LoginView):
+    def get_success_url(self):
+        user = self.request.user
+        logger.info(f"Login redirect check for user: {user.username}")
+
+        try:
+            logger.info(f"UserProfile: {user.userprofile}, is_client: {user.userprofile.is_client}")
+            if user.userprofile.is_client:
+                return '/client-dashboard/'
+        except Exception as e:
+            logger.error(f"Error accessing userprofile: {e}")
+            UserProfile.objects.create(user=user, is_client=True)
+            return '/client-dashboard/'
+
+        return '/admin-panel/'
+
 
 # ========== Homepage ==========
 
@@ -503,7 +534,7 @@ def chat_page(request):
 
 from django.contrib.auth.forms import UserCreationForm
 
-from .forms import WorkerCreationForm  # Make sure this import is at the top
+from .forms import WorkerCreationForm
 
 @login_required
 @user_passes_test(is_admin)
@@ -601,6 +632,29 @@ def admin_history(request):
         'mileage_history': mileage_history
     })
 
+from django.contrib.auth.forms import UserCreationForm
+from .models import UserProfile
+
+@login_required
+@user_passes_test(is_admin)
+def add_client_user(request):
+    if request.method == 'POST':
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            from .models import UserProfile
+            profile, created = UserProfile.objects.get_or_create(user=user)
+            profile.is_client = True
+            profile.save()
+
+            messages.success(request, f"Client account for {user.username} created.")
+            return redirect('admin_panel')
+    else:
+        form = UserCreationForm()
+    return render(request, 'add_client_user.html', {'form': form})
+
+
+
 
 # ========== Management Command ==========
 
@@ -612,3 +666,58 @@ class Command(BaseCommand):
         if today.weekday() == 0:
             WeeklyAssignment.objects.all().delete()
             self.stdout.write(self.style.SUCCESS('Weekly assignments have been reset.'))
+
+# ========== Client Side ==========
+
+@login_required
+def client_dashboard(request):
+    # basic welcome + summary
+    return render(request, 'client/dashboard.html')
+
+@login_required
+def client_schedule(request):
+    assignments = WeeklyAssignment.objects.filter(client__email=request.user.email)
+    return render(request, 'client/schedule.html', {'assignments': assignments})
+
+from .models import Client
+from .forms import ClientForm
+
+@login_required
+def edit_dog_info(request):
+    try:
+        client = Client.objects.get(email=request.user.email)
+    except Client.DoesNotExist:
+        messages.error(request, "No dog info found for your account.")
+        return redirect('client_dashboard')
+
+    form = ClientForm(request.POST or None, request.FILES or None, instance=client)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Dog info updated successfully.")
+        return redirect('client_dashboard')
+
+    return render(request, 'client/edit_dog_info.html', {'form': form})
+
+@login_required
+def edit_dog_info(request):
+    from .forms import ClientForm
+
+    if request.method == 'POST':
+        form = ClientForm(request.POST, request.FILES)
+        if form.is_valid():
+            client = form.save(commit=False)
+            client.email = request.user.email  # or other logic to associate
+            client.save()
+            messages.success(request, "Dog information saved!")
+            return redirect('client_dashboard')
+    else:
+        form = ClientForm()
+
+    return render(request, 'client/no_dog_found.html', {'form': form})
+
+
+
+@login_required
+def client_request(request):
+    return render(request, 'client/request_walk.html')
+

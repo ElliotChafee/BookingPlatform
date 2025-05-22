@@ -1,0 +1,6 @@
+{% extends "client/client_base.html" %}
+{% block title %}Client Dashboard{% endblock %}
+{% block content %}
+  <h1>Welcome, {{ request.user.username }}!</h1>
+  <p>This is your client dashboard.</p>
+{% endblock %}

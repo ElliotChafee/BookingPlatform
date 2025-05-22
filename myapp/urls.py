@@ -5,8 +5,14 @@ from django.contrib.auth import views as auth_views
 
 
 urlpatterns = [
+    path('login/', views.CustomLoginView.as_view(template_name='login.html'), name='login'),
     path('post/<int:post_id>/edit/', edit_post, name='edit_post'),
-    path('accounts/login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
+    path('client/schedule/', views.client_schedule, name='client_schedule'),
+    path('client/my-dog/', views.edit_dog_info, name='edit_dog_info'),
+    path('client/my-dog/', views.edit_dog_info, name='edit_dog_info'),
+    path('client/request/', views.client_request, name='client_request'),
+    path('client-dashboard/', views.client_dashboard, name='client_dashboard'),
+    path('accounts/login/', views.CustomLoginView.as_view(template_name='login.html'), name='login'),
     path('update-has-met/', update_has_met, name='update_has_met'),
     path('admin-panel/add-worker/', views.add_worker, name='add_worker'),
     path('admin-panel/manage-workers/', views.manage_workers, name='manage_workers'),
@@ -41,5 +47,9 @@ urlpatterns = [
     path('home/', home, name='home'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('post/<int:post_id>/delete/', delete_post, name='delete_post'),
+
+    path('admin-panel/add-client/', views.add_client_user, name='add_client_user'),
+
+
 
 ]
