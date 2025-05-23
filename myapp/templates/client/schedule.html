@@ -1,30 +1,28 @@
 {% extends "client/client_base.html" %}
-{% block title %}My Schedule{% endblock %}
-{% block content %}
-  <h2>Upcoming Walks</h2>
+{% block title %}My Calendar{% endblock %}
 
-  {% if assignments %}
-    <table class="report-table">
-      <thead>
-        <tr>
-          <th>Dog Name</th>
-          <th>Day</th>
-          <th>Time Slot</th>
-          <th>Walker</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for assignment in assignments %}
-          <tr>
-            <td>{{ assignment.client.dog_name }}</td>
-            <td>{{ assignment.day_of_week|title }}</td>
-            <td>{{ assignment.get_time_slot_display }}</td>
-            <td>{{ assignment.user.get_full_name|default:assignment.user.username }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>No walks scheduled yet.</p>
-  {% endif %}
+{% block content %}
+<h2>{{ month_name }} {{ year }}</h2>
+
+<div class="calendar-nav">
+  <a href="?month={{ month|add:"-1" }}&year={{ year }}">← Previous</a>
+  <a href="?month={{ month|add:"1" }}&year={{ year }}">Next →</a>
+</div>
+
+<div class="calendar-grid">
+  {% for day_name in weekday_names %}
+    <div class="calendar-header">{{ day_name }}</div>
+  {% endfor %}
+
+  {% for date, assignments in calendar_data.items %}
+    <div class="calendar-day">
+      <div class="calendar-date">{{ date.day }}</div>
+      {% for assignment in assignments %}
+        <div class="assignment-card" onclick="alert('Dog: {{ assignment.client.dog_name }}\nTime: {{ assignment.get_time_slot_display }}\nWalker: {{ assignment.user.get_full_name|default:assignment.user.username }}')">
+          {{ assignment.get_time_slot_display }} - {{ assignment.client.dog_name }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</div>
 {% endblock %}

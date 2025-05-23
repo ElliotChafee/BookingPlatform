@@ -64,10 +64,13 @@
   <div><strong>Amanda's Everything Pets</strong></div>
   <nav class="navbar">
     <a href="{% url 'client_dashboard' %}">Dashboard</a>
-    <a href="{% url 'edit_dog_info' %}">My Dog</a>
+    <a href="{% url 'my-dog' %}">My Dog</a>
     <a href="{% url 'client_request' %}">Request a Walk</a>
     <a href="{% url 'client_schedule' %}">My Schedule</a>
-    <a href="{% url 'logout' %}">Log Out</a>
+<form method="post" action="{% url 'logout' %}" style="display:inline;">
+  {% csrf_token %}
+  <button type="submit" class="basic-button" style="background: none; border: none; padding: 0; color: #4b5592; cursor: pointer;">Log Out</button>
+</form>
   </nav>
 </header>
 

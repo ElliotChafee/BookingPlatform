@@ -1,24 +1,26 @@
-# forms.py
 from django import forms
-from .models import Client, Post, Comment
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
+
+from .models import Client, Post, Comment, SubmittedDogForm
+
+# -------------------------------
+# Client Profile Form (used by Admin)
+# -------------------------------
 class ClientForm(forms.ModelForm):
-    email = forms.CharField(required=False)  # allow N/A
-    address = forms.CharField(widget=forms.TextInput(attrs={'class': 'form-control'}))  # one-line input
+    email = forms.CharField(required=False)
 
-    from django import forms
-    from .models import Client
+    # Add the field with no initial queryset
+    assigned_user = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        required=False,
+        label="Assign to User",
+        widget=forms.Select(attrs={'class': 'form-control'})
+    )
 
-from django import forms
-from .models import Client
-
-from django import forms
-from .models import Client
-
-class ClientForm(forms.ModelForm):
     class Meta:
         model = Client
         fields = [
@@ -28,49 +30,97 @@ class ClientForm(forms.ModelForm):
             'category', 'instructions', 'profile_picture'
         ]
         widgets = {
-            'category': forms.Select(choices=Client.CATEGORY_CHOICES, attrs={'class': 'form-control'}),
-            'time_window': forms.Select(choices=Client.TIME_WINDOW_CHOICES, attrs={'class': 'form-control'}),
+            'category': forms.Select(attrs={'class': 'form-control'}),
+            'time_window': forms.Select(attrs={'class': 'form-control'}),
             'high_risk': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'walk_length': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., 30m or 1h'}),
             'instructions': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
+            'address': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop('request_user', None)
+        super().__init__(*args, **kwargs)
+
+        # Only show user dropdown to staff
+        if user and user.is_staff:
+            self.fields['assigned_user'].queryset = User.objects.all()
+        else:
+            self.fields.pop('assigned_user', None)
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip()
         if email.upper() == 'N/A':
             return 'N/A'
-        elif email:  # validate if not blank
+        elif email:
             try:
                 validate_email(email)
             except ValidationError:
-                raise forms.ValidationError("Enter a valid email or 'N/A'.")
+                raise ValidationError("Enter a valid email or 'N/A'.")
         return email
 
+# -------------------------------
+# Admin Assigns a Client to a User
+# -------------------------------
 class AssignClientForm(forms.ModelForm):
-    assigned_user = forms.ModelChoiceField(queryset=User.objects, required=True, label="Assign to User")
-
+    assigned_user = forms.ModelChoiceField(
+        queryset=User.objects.filter(userprofile__is_worker=True),  # only workers
+        label="Assign to Worker"
+    )
     class Meta:
         model = Client
         fields = ['assigned_user']
 
+# -------------------------------
+# Blog Post Form
+# -------------------------------
 class PostForm(forms.ModelForm):
     class Meta:
         model = Post
         fields = ['title', 'body', 'image']
 
+# -------------------------------
+# Blog Comment Form
+# -------------------------------
 class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment
         fields = ['text']
 
-from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.models import User
-
+# -------------------------------
+# Worker Account Creation Form
+# -------------------------------
 class WorkerCreationForm(UserCreationForm):
     is_staff = forms.BooleanField(required=False, label="Give admin access?")
 
     class Meta:
         model = User
         fields = ("username", "is_staff", "password1", "password2")
+
+# -------------------------------
+# Form for Clients to Upload Their Dog Contract
+# -------------------------------
+class SubmittedDogFormUploadForm(forms.ModelForm):
+    class Meta:
+        model = SubmittedDogForm
+        fields = ['uploaded_file']
+
+# -------------------------------
+# Admin UI: Assign a User to a Client Profile
+# -------------------------------
+
+class AssignUserToClientForm(forms.Form):
+    client = forms.ModelChoiceField(
+        queryset=Client.objects.all(),
+        label="Select Dog Profile",
+        widget=forms.Select(attrs={'class': 'form-control select2'})
+    )
+    user = forms.ModelChoiceField(
+        queryset=User.objects.filter(userprofile__is_client=True),
+        label="Assign to Client"
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['client'].label_from_instance = lambda obj: f"{obj.dog_name or obj.name}"
+        self.fields['user'].label_from_instance = lambda user: f"{user.get_full_name()} ({user.username})"

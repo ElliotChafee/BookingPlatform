@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Submitted Dog Forms{% endblock %}
+
+{% block content %}
+  <h2>📥 Submitted Dog Forms</h2>
+
+  {% if submissions %}
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Submitted At</th>
+          <th>File</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for form in submissions %}
+          <tr>
+            <td>{{ form.client.get_full_name|default:form.client.username }}</td>
+            <td>{{ form.submitted_at|date:"M d, Y H:i" }}</td>
+            <td><a href="{{ form.uploaded_file.url }}" target="_blank">View File</a></td>
+            <td>{{ form.reviewed|yesno:"Reviewed,Pending" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No forms submitted yet.</p>
+  {% endif %}
+{% endblock %}

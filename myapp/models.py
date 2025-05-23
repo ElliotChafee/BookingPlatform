@@ -1,27 +1,27 @@
 from django.db import models
 from django.contrib.auth.models import User
 
-
-from django.db import models
-from django.contrib.auth.models import User
-
-from django.db import models
-from django.contrib.auth.models import User
-
+# -------------------------------
+# User Profile Extension
+# -------------------------------
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     is_client = models.BooleanField(default=False)
+    is_worker = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Profile for {self.user.username}"
 
-
+# -------------------------------
+# Client Model (Represents Dog + Owner Info)
+# -------------------------------
 class Client(models.Model):
     CATEGORY_CHOICES = [
         ('one', 'One'),
         ('two', 'Two'),
         ('three', 'Three'),
     ]
+
     TIME_WINDOW_CHOICES = [
         ('8-10', '8 AM - 10 AM'),
         ('10-12', '10 AM - 12 PM'),
@@ -31,10 +31,11 @@ class Client(models.Model):
         ('2-4', '2 PM - 4 PM'),
     ]
 
-    owner_name = models.CharField(max_length=200, blank=True, null=True)  # 🐾 New
-    dog_name = models.CharField(max_length=200, blank=True, null=True)    # 🐶 New
+    owner_name = models.CharField(max_length=200, blank=True, null=True)
+    dog_name = models.CharField(max_length=200, blank=True, null=True)
+    user = models.OneToOneField(User, on_delete=models.SET_NULL, null=True, blank=True)
 
-    name = models.CharField(max_length=200)  # (Keep for full display name if you want)
+    name = models.CharField(max_length=200)
     email = models.EmailField(unique=True, blank=True, null=True)
     phone_primary = models.CharField(max_length=20, blank=True, null=True)
     phone_secondary = models.CharField(max_length=20, blank=True, null=True)
@@ -49,28 +50,28 @@ class Client(models.Model):
     walk_length = models.DurationField(blank=True, null=True)
     code_or_key = models.CharField(max_length=50, blank=True, null=True)
     high_risk = models.BooleanField(default=False)
-
     instructions = models.TextField(blank=True, null=True)
 
     def __str__(self):
         return self.name
 
-from django.db import models
-from django.contrib.auth.models import User
-
+# -------------------------------
+# Worker-Dog Relationship (Tracks who has met whom)
+# -------------------------------
 class WorkerDogRelationship(models.Model):
     worker = models.ForeignKey(User, on_delete=models.CASCADE)
-    dog = models.ForeignKey('Client', on_delete=models.CASCADE)
+    dog = models.ForeignKey(Client, on_delete=models.CASCADE)
     has_met = models.BooleanField(default=False)
 
     class Meta:
-        unique_together = ('worker', 'dog')  # prevents duplicate records
+        unique_together = ('worker', 'dog')
 
     def __str__(self):
         return f"{self.worker.username} - {self.dog.name} - {'Met' if self.has_met else 'Not Met'}"
 
-
-
+# -------------------------------
+# Weekly Assignment Scheduling
+# -------------------------------
 class WeeklyAssignment(models.Model):
     DAYS_OF_WEEK = [
         ('monday', 'Monday'),
@@ -98,7 +99,9 @@ class WeeklyAssignment(models.Model):
     def __str__(self):
         return f"{self.client.name} → {self.user.username} ({self.day_of_week}, {self.get_time_slot_display()}) {'(Recurring)' if self.recurring else ''}"
 
-
+# -------------------------------
+# Blog Post + Comments
+# -------------------------------
 class Post(models.Model):
     title = models.CharField(max_length=255)
     body = models.TextField()
@@ -109,27 +112,30 @@ class Post(models.Model):
     def __str__(self):
         return self.title
 
-
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="comments")
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     text = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)  # ✅ Stores comment date/time
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"Comment by {self.user.username} on {self.post.title}"
 
-
+# -------------------------------
+# Worker Messaging
+# -------------------------------
 class Message(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    text = models.TextField(blank=True)  # ✅ Messages can be text or images
-    image = models.ImageField(upload_to='chat_images/', blank=True, null=True)  # ✅ Image upload support
+    text = models.TextField(blank=True)
+    image = models.ImageField(upload_to='chat_images/', blank=True, null=True)
     timestamp = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.user.username}: {self.text[:20]}"
 
-
+# -------------------------------
+# Worker Mileage Tracking
+# -------------------------------
 class MileageEntry(models.Model):
     ENTRY_TYPE_CHOICES = [
         ('start', 'Start of Day'),
@@ -143,3 +149,15 @@ class MileageEntry(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.mileage} miles on {self.date} ({self.get_entry_type_display()})"
+
+# -------------------------------
+# Form Uploads by Clients
+# -------------------------------
+class SubmittedDogForm(models.Model):
+    client = models.ForeignKey(User, on_delete=models.CASCADE)
+    uploaded_file = models.FileField(upload_to='submitted_dog_forms/')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.client.username} - Form submitted {self.submitted_at.strftime('%Y-%m-%d')}"

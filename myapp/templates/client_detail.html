@@ -54,11 +54,15 @@
 
     {% if request.user.is_staff %}
       <div class="client-actions">
+
+
         <button class="dots-menu" data-client-id="{{ client.id }}">&#x22EE;</button>
         <div id="menu-{{ client.id }}" class="dropdown-menu">
-          <a href="{% url 'edit_client' client.id %}">Edit</a>
-          <button class="dropdown-delete" onclick="openDeleteClientModal()">Delete</button>
-        </div>
+  <a href="{% url 'edit_client' client.id %}">Edit</a>
+  <a href="{% url 'assign-user-to-client' %}?client_id={{ client.id }}">Assign to User</a>
+  <button class="dropdown-delete" onclick="openDeleteClientModal()">Delete</button>
+</div>
+
       </div>
     {% endif %}
   </div>

@@ -1,0 +1,13 @@
+{% extends "client/client_base.html" %}
+{% block title %}My Dog{% endblock %}
+
+{% block content %}
+  <div class="form-container">
+    <h2>🐶 {{ dog.dog_name }}</h2>
+    <p><strong>Owner:</strong> {{ dog.owner_name }}</p>
+    <p><strong>Time Window:</strong> {{ dog.get_time_window_display }}</p>
+    <p><strong>Walk Length:</strong> {{ dog.walk_length }}</p>
+    <p><strong>Instructions:</strong><br>{{ dog.instructions }}</p>
+    <p><strong>High Risk:</strong> {{ dog.high_risk|yesno:"Yes,No" }}</p>
+  </div>
+{% endblock %}

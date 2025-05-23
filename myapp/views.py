@@ -1,19 +1,10 @@
 from django.http import HttpResponseForbidden
 from django.core.management.base import BaseCommand
-from django.contrib.auth.models import User
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib import messages
-from django.utils.timezone import now
 from django.db.models import Count
 import json
-from datetime import datetime, timedelta
-
-
-from geopy.geocoders import Nominatim
 from geopy.distance import geodesic
-from geopy.exc import GeocoderTimedOut
-
 from .models import Client, WeeklyAssignment, Post, Comment, Message, MileageEntry
 from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
 
@@ -126,19 +117,27 @@ def client_detail(request, client_id):
 @user_passes_test(is_admin)
 def add_client(request):
     if request.method == 'POST':
-        form = ClientForm(request.POST, request.FILES)
+        form = ClientForm(request.POST or None, request.FILES or None, request_user=request.user)
         if form.is_valid():
             client = form.save(commit=False)
+
+            assigned_user = form.cleaned_data.get('assigned_user')
+            if assigned_user:
+                client.user = assigned_user
+
             lat, lon = get_lat_lon(client.address)
             if lat and lon:
                 client.latitude = lat
                 client.longitude = lon
                 client.save()
                 return redirect('client_list')
-            form.add_error('address', "Invalid address. Please enter a valid location.")
+            else:
+                form.add_error('address', "Invalid address. Please enter a valid location.")
     else:
         form = ClientForm()
+
     return render(request, 'add_client.html', {'form': form})
+
 
 @login_required
 @user_passes_test(is_admin)
@@ -213,7 +212,6 @@ def update_has_met(request):
     return redirect('weekly_calendar')
 
 
-
 @login_required
 @user_passes_test(is_admin)
 def assign_client_to_day(request, day_of_week):
@@ -284,7 +282,7 @@ def schedule_day(request, day_of_week):
     today_weekday = today.weekday()
     selected_date = today + timedelta(days=(days_mapping[day_of_week] - today_weekday) % 7)
 
-    workers = User.objects.all()
+    workers = User.objects.filter(userprofile__is_worker=True)
     dogs = Client.objects.all()
     services = ["Taxi Service", "Grooming", "Overnight", "Boarding", "Field Trip", "Yard Cleanup"]
 
@@ -337,7 +335,7 @@ def end_day_and_save_met(request, day_of_week):
 @user_passes_test(is_admin)
 def schedule_client(request, day_of_week, time_slot):
     clients = Client.objects.all()
-    workers = User.objects.all()
+    workers = User.objects.filter(userprofile__is_worker=True)
     if request.method == "POST":
         client_name = request.POST.get("client_name", "").strip()
         worker_id = request.POST.get("worker")
@@ -379,7 +377,7 @@ def unassign_client(request, assignment_id):
             messages.success(request, f"{assignment.client.name} was reassigned to {new_user.username}.")
             return redirect('schedule_day', day_of_week=assignment.day_of_week)
 
-    workers = User.objects.exclude(id=assignment.user.id)
+    workers = User.objects.filter(userprofile__is_worker=True).exclude(id=assignment.user.id)
     return render(request, 'unassign_confirm.html', {
         'assignment': assignment,
         'workers': workers
@@ -551,6 +549,91 @@ def add_worker(request):
         form = WorkerCreationForm()
     return render(request, 'add_worker.html', {'form': form})
 
+@login_required
+def review_uploaded_dog_forms(request):
+    if not request.user.is_staff:
+        return redirect('client-dashboard')
+
+    submissions = SubmittedDogForm.objects.all().order_by('-submitted_at')
+    return render(request, 'admin/review_uploaded_forms.html', {'submissions': submissions})
+
+
+def assign_user_to_client(request):
+    initial = {}
+    client_id = request.GET.get('client_id')
+    if client_id:
+        try:
+            initial['client'] = Client.objects.get(id=client_id)
+        except Client.DoesNotExist:
+            pass
+
+    form = AssignUserToClientForm(request.POST or None, initial=initial)
+
+    if form.is_valid():
+        client = form.cleaned_data['client']
+        user = form.cleaned_data['user']
+        client.user = user
+        client.save()
+        messages.success(request, f"{client.dog_name or client.name} was assigned to {user.username}.")
+        return redirect('client_detail', client.id)
+
+    return render(request, 'assign_user_to_client.html', {'form': form})
+
+@login_required
+def approve_dog(request, dog_id):
+    dog = get_object_or_404(PendingDog, id=dog_id)
+    dog.status = 'approved'
+    dog.save()
+
+    Client.objects.create(
+        name=dog.dog_name,
+        dog_name=dog.dog_name,
+        owner_name=dog.owner.get_full_name() or dog.owner.username,
+        email=dog.owner.email,
+        time_window=dog.time_window,
+        walk_length=dog.walk_length,
+        instructions=dog.instructions
+    )
+    return redirect('review-pending-dogs')
+
+
+@login_required
+def deny_dog(request, dog_id):
+    dog = get_object_or_404(PendingDog, id=dog_id)
+    dog.status = 'denied'
+    dog.save()
+    return redirect('review-pending-dogs')
+
+# views.py
+from django.contrib.auth.decorators import login_required
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib import messages
+from .forms import AssignUserToClientForm
+from .models import Client
+
+@staff_member_required
+def assign_user_to_client(request):
+    initial = {}
+    client_id = request.GET.get('client_id')
+    if client_id:
+        try:
+            initial['client'] = Client.objects.get(id=client_id)
+        except Client.DoesNotExist:
+            pass
+
+    form = AssignUserToClientForm(request.POST or None, initial=initial)
+
+    if form.is_valid():
+        client = form.cleaned_data['client']
+        user = form.cleaned_data['user']
+        client.user = user
+        client.save()
+        messages.success(request, f"{client.dog_name or client.name} was successfully assigned to {user.username}.")
+        return redirect('client_detail', client.id)
+
+    return render(request, 'assign_user_to_client.html', {'form': form})
+
+
 
 @login_required
 @user_passes_test(is_admin)
@@ -568,7 +651,7 @@ from .models import WorkerDogRelationship, WeeklyAssignment
 @login_required
 @user_passes_test(is_admin)
 def admin_panel(request):
-    users = User.objects.all()
+    users = User.objects.filter(userprofile__is_worker=True)
     mileage_reports = {}
     today = now().date()
 
@@ -594,14 +677,14 @@ def admin_panel(request):
 @login_required
 @user_passes_test(is_admin)
 def manage_workers(request):
-    workers = User.objects.filter(is_staff=False)
+    workers = User.objects.filter(userprofile__is_worker=True)
     return render(request, 'manage_workers.html', {'workers': workers})
 
 
 @login_required
 @user_passes_test(is_admin)
 def admin_history(request):
-    users = User.objects.all()
+    users = User.objects.filter(userprofile__is_worker=True)
     today = now().date()
     mileage_history = []
 
@@ -676,27 +759,33 @@ def client_dashboard(request):
 
 @login_required
 def client_schedule(request):
-    assignments = WeeklyAssignment.objects.filter(client__email=request.user.email)
+    try:
+        client = Client.objects.get(user=request.user)
+    except Client.DoesNotExist:
+        return redirect('upload-dog-form')
+
+    assignments = WeeklyAssignment.objects.filter(client=client)
     return render(request, 'client/schedule.html', {'assignments': assignments})
+
 
 from .models import Client
 from .forms import ClientForm
 
+# views.py
+from .models import Client, UserProfile
+
 @login_required
-def edit_dog_info(request):
+def my_dog(request):
+
+    if not request.user.userprofile.is_client:
+        return redirect('admin-panel')
+
     try:
-        client = Client.objects.get(email=request.user.email)
+        client_profile = Client.objects.get(user=request.user)
+        return render(request, 'client/my_dog_profile.html', {'dog': client_profile})
     except Client.DoesNotExist:
-        messages.error(request, "No dog info found for your account.")
-        return redirect('client_dashboard')
+        return redirect('upload-dog-form')
 
-    form = ClientForm(request.POST or None, request.FILES or None, instance=client)
-    if form.is_valid():
-        form.save()
-        messages.success(request, "Dog info updated successfully.")
-        return redirect('client_dashboard')
-
-    return render(request, 'client/edit_dog_info.html', {'form': form})
 
 @login_required
 def edit_dog_info(request):
@@ -713,11 +802,112 @@ def edit_dog_info(request):
     else:
         form = ClientForm()
 
-    return render(request, 'client/no_dog_found.html', {'form': form})
+    return render(request, 'client/submit_dog.html', {'form': form})
 
+import calendar
+from datetime import date, datetime, timedelta
+from django.shortcuts import render
+from django.utils.timezone import now
+from calendar import monthrange
+from .models import WeeklyAssignment
+from django.contrib.auth.decorators import login_required
+
+@login_required
+def client_schedule_calendar(request):
+    user = request.user
+    profile = user.userprofile
+
+    if not profile.is_client:
+        return redirect('admin-panel')  # Or a 403 page
+
+    today = now().date()
+    year = int(request.GET.get("year", today.year))
+    month = int(request.GET.get("month", today.month))
+
+    _, days_in_month = monthrange(year, month)
+    start_date = date(year, month, 1)
+    end_date = date(year, month, days_in_month)
+
+    assignments = WeeklyAssignment.objects.filter(client__user=user)
+
+    weekday_map = {
+        'monday': 0, 'tuesday': 1, 'wednesday': 2, 'thursday': 3,
+        'friday': 4, 'saturday': 5, 'sunday': 6
+    }
+
+    calendar_data = {}
+
+    for day in range(1, days_in_month + 1):
+        current_date = date(year, month, day)
+        weekday_num = current_date.weekday()
+
+        matches = []
+        for assignment in assignments:
+            if weekday_map[assignment.day_of_week] == weekday_num:
+                matches.append(assignment)
+
+        if matches:
+            calendar_data[current_date] = matches
+
+    context = {
+        "calendar_data": calendar_data,
+        "month_name": calendar.month_name[month],
+        "year": year,
+        "month": month,
+        "weekday_names": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    }
+
+    return render(request, "client/schedule_calendar.html", context)
 
 
 @login_required
 def client_request(request):
     return render(request, 'client/request_walk.html')
 
+@login_required
+def upload_dog_form(request):
+    if not request.user.userprofile.is_client:
+        return redirect('admin-panel')
+
+    form = SubmittedDogFormUploadForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        dog_form = form.save(commit=False)
+        dog_form.client = request.user
+        dog_form.save()
+        messages.success(request, "Form submitted successfully!")
+        return redirect('client-dashboard')
+
+    return render(request, 'client/upload_dog_form.html', {'form': form})
+
+# views.py
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from .forms import SubmittedDogFormUploadForm
+
+@login_required
+def submit_dog(request):
+    if not request.user.userprofile.is_client:
+        return redirect('admin-panel')
+
+    form = SubmittedDogFormUploadForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        dog_form = form.save(commit=False)
+        dog_form.client = request.user
+        dog_form.save()
+        return redirect('client-dashboard')
+
+    return render(request, 'client/upload_dog_form.html', {'form': form})
+
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from .models import SubmittedDogForm
+
+@login_required
+def review_pending_dogs(request):
+    if not request.user.is_staff:
+        return redirect('client-dashboard')
+
+    pending_forms = SubmittedDogForm.objects.filter(reviewed=False).order_by('-submitted_at')
+    return render(request, 'admin/review_uploaded_forms.html', {
+        'submissions': pending_forms
+    })

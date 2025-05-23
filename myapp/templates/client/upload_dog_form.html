@@ -1,0 +1,87 @@
+{% extends "client/client_base.html" %}
+{% block title %}Upload Dog Info Form{% endblock %}
+
+{% block content %}
+<div class="form-container">
+  <h1 class="form-title">Upload Dog Info Form</h1>
+  <p style="margin-top: -10px;">
+    Please download, complete, and upload the official dog walking contract below.
+  </p>
+  <p>
+    <a href="/static/Dog Walking Contract-2.doc" class="basic-button" download>
+      ⬇ Download Blank Form
+    </a>
+  </p>
+
+  {% if messages %}
+    <ul class="error-messages">
+      {% for message in messages %}
+        <li>{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="client-form" style="margin-top: 20px;">
+    {% csrf_token %}
+    <div class="form-group">
+      {{ form.uploaded_file.label_tag }} {{ form.uploaded_file }}
+    </div>
+    <div class="button-container">
+      <button type="submit" class="basic-button">Submit for Review</button>
+    </div>
+  </form>
+</div>
+
+<style>
+.form-container {
+  width: 90%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 25px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  text-align: center;
+  padding-bottom: 100px;
+}
+
+.form-title {
+  font-size: 1.8em;
+  margin-bottom: 10px;
+}
+
+.error-messages {
+  list-style-type: disc;
+  padding-left: 20px;
+  color: darkred;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.client-form input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #aaa;
+  border-radius: 5px;
+  margin-top: 5px;
+}
+
+.button-container {
+  margin-top: 20px;
+}
+
+.basic-button {
+  padding: 10px 20px;
+  background-color: #4b5592;
+  color: white;
+  font-weight: bold;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+}
+
+.basic-button:hover {
+  background-color: #3a4378;
+}
+</style>
+{% endblock %}
