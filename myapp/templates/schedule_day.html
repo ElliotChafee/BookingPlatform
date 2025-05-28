@@ -10,7 +10,6 @@ Schedule for {{ day_of_week|title }}
 
   <div class="scheduler-layout">
 
-    <!-- Workers and Services Column -->
     <div class="workers-column">
       <div class="workers-header">Workers</div>
       <div class="scrollable-workers">
@@ -31,16 +30,24 @@ Schedule for {{ day_of_week|title }}
       </div>
     </div>
 
+  <div id="save-status" class="save-status" style="display: none;">Schedule Saved</div>
+
+
   <div class="dogs-pool" id="dogsPool" ondragover="allowDrop(event)" ondrop="dropToPool(event)">
 <h3 style="text-align: center;">Available Dogs</h3>
-  {% for assignment in assignments %}
-    <div class="dog-card" draggable="true" id="dog-{{ assignment.client.id }}">
-      {{ assignment.client.name }} ({{ assignment.client.walk_length }}) {{ assignment.time_slot }}
-      {% if assignment.client.flag_unmet %}
-        <span class="flag">⚠️</span>
-      {% endif %}
-    </div>
-  {% endfor %}
+ {% for item in assignments %}
+<div class="dog-card" draggable="true"
+     id="dog-{{ item.client.id }}"
+     data-dog-id="{{ item.client.id }}"
+     data-dog-name="{{ item.client.name }}">
+    {{ item.client.dog_name }} ({{ item.client.walk_length }})
+    {% if item.time_slot %} - {{ item.time_slot }}{% endif %}
+    {% if item.client.flag_unmet %}
+      <span class="flag">⚠️</span>
+    {% endif %}
+  </div>
+{% endfor %}
+
 </div>
   </div>
 </div>
@@ -61,7 +68,6 @@ function drop(ev, dropZone) {
   const dogId = ev.dataTransfer.getData("text");
   const dogCard = document.getElementById(dogId);
 
-  // Remove any previous warning
   const oldFlag = dogCard.querySelector('.flag');
   if (oldFlag) oldFlag.remove();
 
@@ -69,7 +75,6 @@ function drop(ev, dropZone) {
   const workerId = dropZone.dataset.workerId;
 
   if (isWorker) {
-    // Only apply warning logic for real workers
     const dogPureId = dogId.replace('dog-', '');
     if (!dogsMetByWorker[workerId] || !dogsMetByWorker[workerId].includes(dogPureId)) {
       const flag = document.createElement('span');
@@ -88,7 +93,6 @@ function dropToPool(ev) {
   const dogId = ev.dataTransfer.getData("text");
   const dogCard = document.getElementById(dogId);
 
-  // Remove any flags when going back to pool
   const oldFlag = dogCard.querySelector('.flag');
   if (oldFlag) oldFlag.remove();
 
@@ -100,6 +104,97 @@ document.addEventListener("DOMContentLoaded", function() {
     card.addEventListener('dragstart', drag);
   });
 });
+
+function autosaveSchedule() {
+  const assignments = [];
+
+  document.querySelectorAll('.worker-slot[data-is-worker="true"]').forEach(slot => {
+    const workerId = slot.dataset.workerId;
+    slot.querySelectorAll('.dog-card').forEach(dog => {
+      assignments.push({
+        dog_id: dog.dataset.dogId,
+        worker_id: workerId
+      });
+    });
+  });
+
+  fetch('/autosave-schedule/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCookie('csrftoken')
+    },
+    body: JSON.stringify({ assignments })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.status === 'success') {
+      showSaveIndicator();
+    } else {
+      console.error("Autosave failed:", data);
+    }
+  })
+  .catch(error => {
+    console.error("Autosave error:", error);
+  });
+}
+
+function showSaveIndicator() {
+  const statusEl = document.getElementById("save-status");
+  statusEl.style.display = "block";
+  statusEl.style.opacity = "1";
+
+  setTimeout(() => {
+    statusEl.style.opacity = "0";
+    setTimeout(() => {
+      statusEl.style.display = "none";
+    }, 300);
+  }, 1500);
+}
+
+
+function drop(ev, dropZone) {
+  ev.preventDefault();
+  const dogId = ev.dataTransfer.getData("text");
+  const dogCard = document.getElementById(dogId);
+
+  const oldFlag = dogCard.querySelector('.flag');
+  if (oldFlag) oldFlag.remove();
+
+  const isWorker = dropZone.dataset.isWorker === "true";
+  const workerId = dropZone.dataset.workerId;
+
+  if (isWorker) {
+    const dogPureId = dogId.replace('dog-', '');
+    if (!dogsMetByWorker[workerId] || !dogsMetByWorker[workerId].includes(dogPureId)) {
+      const flag = document.createElement('span');
+      flag.classList.add('flag');
+      flag.innerHTML = '⚠️';
+      flag.title = `${dropZone.querySelector('.worker-name').innerText} has not met ${dogCard.dataset.dogName}`;
+      dogCard.appendChild(flag);
+    }
+  }
+
+  dropZone.querySelector('.dog-drop-zone').appendChild(dogCard);
+  autosaveSchedule();
+}
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (const cookie of cookies) {
+      const trimmed = cookie.trim();
+      if (trimmed.startsWith(name + '=')) {
+        cookieValue = decodeURIComponent(trimmed.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+
 </script>
 
 <style>
@@ -185,6 +280,21 @@ document.addEventListener("DOMContentLoaded", function() {
   color: red;
   font-size: 1.2rem;
 }
+
+.save-status {
+  position: absolute;
+  top: 20px;
+  right: 40px;
+  background-color: #d4edda;
+  color: #155724;
+  padding: 8px 14px;
+  border-radius: 5px;
+  font-weight: bold;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  transition: opacity 0.3s ease;
+  z-index: 9999;
+}
+
 </style>
 
 {% endblock %}

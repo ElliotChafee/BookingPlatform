@@ -29,6 +29,9 @@ urlpatterns = [
     path('admin-panel/assign-user/', assign_user_to_client, name='assign-user-to-client'),
     path('admin-panel/review-dog-forms/', review_uploaded_dog_forms, name='review-dog-forms'),
     path('admin-panel/add-client/', add_client_user, name='add_client_user'),
+    path('schedule/save/', save_schedule, name='save_schedule'),
+    path('autosave-schedule/', autosave_schedule, name='autosave_schedule'),
+
 
     # Admin Panel
     path('admin-panel/', admin_panel, name='admin_panel'),

@@ -7,6 +7,8 @@ import json
 from geopy.distance import geodesic
 from .models import Client, WeeklyAssignment, Post, Comment, Message, MileageEntry
 from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
+from django.views.decorators.http import require_POST
+
 
 @login_required
 def client_dashboard(request):
@@ -117,7 +119,7 @@ def client_detail(request, client_id):
 @user_passes_test(is_admin)
 def add_client(request):
     if request.method == 'POST':
-        form = ClientForm(request.POST or None, request.FILES or None, request_user=request.user)
+        form = ClientForm(request.POST, request.FILES, request_user=request.user)
         if form.is_valid():
             client = form.save(commit=False)
 
@@ -125,18 +127,22 @@ def add_client(request):
             if assigned_user:
                 client.user = assigned_user
 
-            lat, lon = get_lat_lon(client.address)
-            if lat and lon:
-                client.latitude = lat
-                client.longitude = lon
-                client.save()
-                return redirect('client_list')
-            else:
-                form.add_error('address', "Invalid address. Please enter a valid location.")
+            # TEMPORARILY SKIP GEOLOCATION
+            # lat, lon = get_lat_lon(client.address)
+            # if lat and lon:
+            #     client.latitude = lat
+            #     client.longitude = lon
+            # else:
+            #     form.add_error('address', "Invalid address. Please enter a valid location.")
+
+            client.save()
+            return redirect('client_list')  # or show a success message
+
     else:
-        form = ClientForm()
+        form = ClientForm(request_user=request.user)
 
     return render(request, 'add_client.html', {'form': form})
+
 
 
 @login_required
@@ -191,13 +197,10 @@ def weekly_calendar(request):
     })
 
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
-from .models import Client, WorkerDogRelationship
-
 from django.views.decorators.csrf import csrf_exempt
 
 @login_required
-@csrf_exempt  # Needed because we're using fetch manually
+@csrf_exempt
 def update_has_met(request):
     if request.method == 'POST':
         worker = request.user
@@ -265,15 +268,67 @@ def my_clients_by_day(request, day_of_week):
 # ========== Daily Scheduling Views ==========
 
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.shortcuts import render
-from datetime import datetime, timedelta
-from .models import User, Client, WeeklyAssignment, WorkerDogRelationship
+from django.views.decorators.csrf import csrf_exempt
+from django.http import JsonResponse
+import json
+
+@csrf_exempt
+def autosave_schedule(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request method'}, status=405)
+
+    try:
+        data = json.loads(request.body)
+        assignments = data.get('assignments', [])
+        day = data.get('day_of_week', 'monday')
+
+        WeeklyAssignment.objects.filter(day_of_week=day).delete()
+
+        saved = 0
+        for entry in assignments:
+            try:
+                client = Client.objects.get(id=entry['dog_id'])
+                user = User.objects.get(id=entry['worker_id'])
+                WeeklyAssignment.objects.create(
+                    client=client,
+                    user=user,
+                    day_of_week=day
+                )
+                saved += 1
+            except (Client.DoesNotExist, User.DoesNotExist):
+                continue
+
+        return JsonResponse({'status': 'success', 'saved_count': saved})
+
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+
 
 @login_required
 @user_passes_test(is_admin)
 def schedule_day(request, day_of_week):
     time_slots = ["9-11", "11-1", "1-3", "3-5"]
-    schedule = {slot: WeeklyAssignment.objects.filter(day_of_week=day_of_week, time_slot=slot) for slot in time_slots}
+
+    assignments = WeeklyAssignment.objects.filter(day_of_week=day_of_week).select_related("client")
+
+    schedule = {
+        slot: WeeklyAssignment.objects.filter(day_of_week=day_of_week, time_slot=slot).select_related("client")
+        for slot in time_slots
+    }
+
+    assigned_client_ids = set(a.client.id for a in assignments)
+
+    all_clients = Client.objects.all()
+
+    dog_list = []
+    for client in all_clients:
+        matching_assignment = next((a for a in assignments if a.client.id == client.id), None)
+        dog_list.append({
+            'client': client,
+            'time_slot': matching_assignment.time_slot if matching_assignment else None
+        })
+
     today = datetime.today()
     days_mapping = {
         "monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
@@ -283,11 +338,13 @@ def schedule_day(request, day_of_week):
     selected_date = today + timedelta(days=(days_mapping[day_of_week] - today_weekday) % 7)
 
     workers = User.objects.filter(userprofile__is_worker=True)
-    dogs = Client.objects.all()
     services = ["Taxi Service", "Grooming", "Overnight", "Boarding", "Field Trip", "Yard Cleanup"]
 
     dogs_met_by_worker = {
-        str(worker.id): list(WorkerDogRelationship.objects.filter(worker=worker, has_met=True).values_list('dog_id', flat=True))
+        str(worker.id): list(
+            WorkerDogRelationship.objects.filter(worker=worker, has_met=True)
+            .values_list('dog_id', flat=True)
+        )
         for worker in workers
     }
     dogs_met_by_worker_json = json.dumps(dogs_met_by_worker)
@@ -296,11 +353,39 @@ def schedule_day(request, day_of_week):
         'day_of_week': day_of_week,
         'selected_date': selected_date.strftime("%B %d, %Y"),
         'workers': workers,
-        'dogs': dogs,
+        'dogs': Client.objects.all(),
         'services': services,
         'dogs_met_by_worker_json': dogs_met_by_worker_json,
+        'assignments': dog_list,
     })
 
+
+@require_POST
+@login_required
+@user_passes_test(is_admin)
+def save_schedule(request):
+    data = json.loads(request.POST.get('schedule_data', '[]'))
+
+    day = data[0]["day_of_week"] if data else None
+    if day:
+        WeeklyAssignment.objects.filter(day_of_week=day).delete()
+
+    for item in data:
+        client = Client.objects.get(id=item['client_id'])
+        if item['is_worker']:
+            worker = User.objects.get(id=item['worker_id'])
+            WeeklyAssignment.objects.create(
+                client=client,
+                user=worker,
+                day_of_week=item['day_of_week'],
+                time_slot=item['time_slot'],
+                recurring=True
+            )
+        else:
+            pass
+
+    messages.success(request, "Schedule saved successfully.")
+    return redirect('schedule_day', day_of_week=day)
 
 from django.views.decorators.csrf import csrf_exempt
 
@@ -382,8 +467,6 @@ def unassign_client(request, assignment_id):
         'assignment': assignment,
         'workers': workers
     })
-
-
 
 
 

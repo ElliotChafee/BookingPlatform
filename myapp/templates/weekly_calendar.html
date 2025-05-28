@@ -25,7 +25,7 @@
           {% for day, assignments in week_data.items %}
             <td>
               {% for assignment in assignments %}
-                <p class="client-name">{{ assignment.client.name }}</p>
+                <p class="client-name">{{ assignment.client.dog_name }}</p>
               {% empty %}
                 <p class="no-clients">-----</p>
               {% endfor %}

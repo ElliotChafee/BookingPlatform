@@ -23,6 +23,7 @@ class ClientForm(forms.ModelForm):
 
     class Meta:
         model = Client
+        exclude = ['latitude', 'longitude']
         fields = [
             'owner_name', 'dog_name', 'email',
             'phone_primary', 'phone_secondary', 'address',

@@ -28,7 +28,8 @@
           {% for client in clients %}
             <li class="bg-white shadow-md rounded-md p-3 mb-2 flex items-center justify-center w-full">
               <a href="{% url 'client_detail' client.id %}" class="client-link">
-                {{ client.name }}
+                {{ client.dog_name }}
+
               </a>
             </li>
           {% endfor %}
@@ -48,7 +49,7 @@
 
     .client-link:hover {
         color: #000000;
-      text-decoration: underline; /* ✅ Changes to purple on hover */
+      text-decoration: underline;
     }
   </style>
 
