@@ -36,9 +36,15 @@ urlpatterns = [
     # Admin Panel
     path('admin-panel/', admin_panel, name='admin_panel'),
     path('admin-panel/add-worker/', add_worker, name='add_worker'),
+
     path('admin-panel/manage-workers/', manage_workers, name='manage_workers'),
     path('admin-panel/delete-worker/<int:user_id>/', delete_worker, name='delete_worker'),
     path('admin-panel/history/', admin_history, name='admin_history'),
+    path('manage-workers/', manage_workers, name='manage_workers'),
+    path('manage-clients/', manage_clients, name='manage_clients'),
+    path('admin/inbox/', review_uploaded_dog_forms, name='review_uploaded_dog_forms'),
+
+
 
     # Client Management
     path('clients/', client_list, name='client_list'),

@@ -282,27 +282,33 @@ def autosave_schedule(request):
         assignments = data.get('assignments', [])
         day = data.get('day_of_week', 'monday')
 
+        # First, delete all assignments for that day
         WeeklyAssignment.objects.filter(day_of_week=day).delete()
 
         saved = 0
         for entry in assignments:
-            try:
-                client = Client.objects.get(id=entry['dog_id'])
-                user = User.objects.get(id=entry['worker_id'])
-                WeeklyAssignment.objects.create(
-                    client=client,
-                    user=user,
-                    day_of_week=day
-                )
-                saved += 1
-            except (Client.DoesNotExist, User.DoesNotExist):
-                continue
+            client_id = entry.get('dog_id')
+            worker_id = entry.get('worker_id')
+
+            if worker_id:  # Only save if dog is actually assigned to a worker
+                try:
+                    client = Client.objects.get(id=client_id)
+                    user = User.objects.get(id=worker_id)
+                    WeeklyAssignment.objects.create(
+                        client=client,
+                        user=user,
+                        day_of_week=day,
+                        time_slot=entry.get('time_slot')
+
+                    )
+                    saved += 1
+                except (Client.DoesNotExist, User.DoesNotExist):
+                    continue
 
         return JsonResponse({'status': 'success', 'saved_count': saved})
 
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
-
 
 
 @login_required
@@ -319,6 +325,14 @@ def schedule_day(request, day_of_week):
 
     assigned_client_ids = set(a.client.id for a in assignments)
 
+    worker_assignments = {}
+    for assignment in assignments:
+        if assignment.user:
+            worker_id = str(assignment.user.id)
+            if worker_id not in worker_assignments:
+                worker_assignments[worker_id] = []
+            worker_assignments[worker_id].append(assignment.client.id)
+
     all_clients = Client.objects.all()
 
     dog_list = []
@@ -326,7 +340,7 @@ def schedule_day(request, day_of_week):
         matching_assignment = next((a for a in assignments if a.client.id == client.id), None)
         dog_list.append({
             'client': client,
-            'time_slot': matching_assignment.time_slot if matching_assignment else None
+            'time_slot': client.time_window,
         })
 
     today = datetime.today()
@@ -357,35 +371,40 @@ def schedule_day(request, day_of_week):
         'services': services,
         'dogs_met_by_worker_json': dogs_met_by_worker_json,
         'assignments': dog_list,
+        'worker_assignments': json.dumps(worker_assignments),
     })
 
 
+@require_POST
 @require_POST
 @login_required
 @user_passes_test(is_admin)
 def save_schedule(request):
     data = json.loads(request.POST.get('schedule_data', '[]'))
-
     day = data[0]["day_of_week"] if data else None
-    if day:
-        WeeklyAssignment.objects.filter(day_of_week=day).delete()
 
+    posted_client_ids = set()
     for item in data:
-        client = Client.objects.get(id=item['client_id'])
+        client_id = item['client_id']
+        posted_client_ids.add(client_id)
+
         if item['is_worker']:
             worker = User.objects.get(id=item['worker_id'])
-            WeeklyAssignment.objects.create(
+            client = Client.objects.get(id=client_id)
+
+            WeeklyAssignment.objects.update_or_create(
                 client=client,
-                user=worker,
                 day_of_week=item['day_of_week'],
                 time_slot=item['time_slot'],
-                recurring=True
+                defaults={'user': worker, 'recurring': True}
             )
-        else:
-            pass
+
+    if day:
+        WeeklyAssignment.objects.filter(day_of_week=day).exclude(client_id__in=posted_client_ids).delete()
 
     messages.success(request, "Schedule saved successfully.")
     return redirect('schedule_day', day_of_week=day)
+
 
 from django.views.decorators.csrf import csrf_exempt
 
@@ -761,7 +780,38 @@ def admin_panel(request):
 @user_passes_test(is_admin)
 def manage_workers(request):
     workers = User.objects.filter(userprofile__is_worker=True)
-    return render(request, 'manage_workers.html', {'workers': workers})
+
+    if request.method == 'POST':
+        if 'delete_worker_id' in request.POST:
+            worker_id = request.POST['delete_worker_id']
+            User.objects.filter(id=worker_id).delete()
+            messages.success(request, "Worker deleted successfully.")
+            return redirect('manage_workers')
+
+    return render(request, 'manage_workers.html', {
+        'workers': workers,
+        'form': WorkerCreationForm()
+    })
+
+@login_required
+@user_passes_test(is_admin)
+def manage_clients(request):
+    clients = Client.objects.all()
+    users = User.objects.all()
+
+    if request.method == 'POST':
+        if 'delete_client_id' in request.POST:
+            client_id = request.POST['delete_client_id']
+            Client.objects.filter(id=client_id).delete()
+            messages.success(request, "Client deleted successfully.")
+            return redirect('manage_clients')
+
+    return render(request, 'manage_clients.html', {
+        'clients': clients,
+        'users': users,
+        'form': UserCreationForm()
+    })
+
 
 
 @login_required

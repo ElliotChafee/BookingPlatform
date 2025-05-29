@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Manage Clients{% endblock %}
+
+{% block content %}
+<h2>Manage Clients</h2>
+
+<h4>Current Clients</h4>
+
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <a href="{% url 'add_client_user' %}" class="basic-button">Add Client Account</a>
+</div>
+
+
+<table class="table">
+  <thead>
+    <tr><th>Name</th><th>Email</th><th>Assigned User</th><th>Action</th></tr>
+  </thead>
+  <tbody>
+    {% for client in clients %}
+    <tr>
+      <td>{{ client.name }}</td>
+      <td>{{ client.email }}</td>
+{% if client.user %}
+    {{ client.user.username }}
+{% else %}
+    Unassigned
+{% endif %}
+      <td>
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <input type="hidden" name="delete_client_id" value="{{ client.id }}">
+          <button class="btn btn-danger btn-sm">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+
+{% endblock %}

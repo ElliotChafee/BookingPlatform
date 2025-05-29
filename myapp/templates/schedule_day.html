@@ -13,12 +13,13 @@ Schedule for {{ day_of_week|title }}
     <div class="workers-column">
       <div class="workers-header">Workers</div>
       <div class="scrollable-workers">
-        {% for worker in workers %}
-          <div class="worker-slot" data-worker-id="{{ worker.id }}" data-is-worker="true" ondragover="allowDrop(event)" ondrop="drop(event, this)">
-            <div class="worker-name">{{ worker.username }}</div>
-            <div class="dog-drop-zone"></div>
-          </div>
-        {% endfor %}
+       {% for worker in workers %}
+  <div class="worker-slot" data-worker-id="{{ worker.id }}" data-is-worker="true" ondragover="allowDrop(event)" ondrop="drop(event, this)">
+    <div class="worker-name">{{ worker.username }}</div>
+    <div class="dog-drop-zone" id="drop-zone-{{ worker.id }}"></div>
+  </div>
+{% endfor %}
+
         <hr>
         <div class="workers-header">Other Services</div>
         {% for service in services %}
@@ -36,12 +37,14 @@ Schedule for {{ day_of_week|title }}
   <div class="dogs-pool" id="dogsPool" ondragover="allowDrop(event)" ondrop="dropToPool(event)">
 <h3 style="text-align: center;">Available Dogs</h3>
  {% for item in assignments %}
-<div class="dog-card" draggable="true"
+<div class="dog-card"
+     draggable="true"
      id="dog-{{ item.client.id }}"
+     data-dog-name="{{ item.client.name }}"
      data-dog-id="{{ item.client.id }}"
-     data-dog-name="{{ item.client.name }}">
+     data-time-slot="{{ item.time_slot }}">
     {{ item.client.dog_name }} ({{ item.client.walk_length }})
-    {% if item.time_slot %} - {{ item.time_slot }}{% endif %}
+ - {{ item.time_slot|default:"[no time slot]" }}
     {% if item.client.flag_unmet %}
       <span class="flag">⚠️</span>
     {% endif %}
@@ -97,13 +100,27 @@ function dropToPool(ev) {
   if (oldFlag) oldFlag.remove();
 
   document.getElementById('dogsPool').appendChild(dogCard);
+      autosaveSchedule();
 }
 
 document.addEventListener("DOMContentLoaded", function() {
+  const assignments = {{ worker_assignments|safe }};
+
   document.querySelectorAll('.dog-card').forEach(card => {
+    const dogId = card.id.replace("dog-", "");
+    for (const [workerId, dogIds] of Object.entries(assignments)) {
+      if (dogIds.includes(parseInt(dogId))) {
+        const dropZone = document.querySelector(`#drop-zone-${workerId}`);
+        if (dropZone) {
+          dropZone.appendChild(card);
+        }
+      }
+    }
+
     card.addEventListener('dragstart', drag);
   });
 });
+
 
 function autosaveSchedule() {
   const assignments = [];
@@ -113,8 +130,18 @@ function autosaveSchedule() {
     slot.querySelectorAll('.dog-card').forEach(dog => {
       assignments.push({
         dog_id: dog.dataset.dogId,
-        worker_id: workerId
+        worker_id: workerId,
+          time_slot: dog.dataset.timeSlot
+
       });
+    });
+  });
+
+  // Also include unassigned dogs (in the dog pool) with no worker_id
+  document.querySelectorAll('#dogsPool .dog-card').forEach(dog => {
+    assignments.push({
+      dog_id: dog.dataset.dogId,
+      worker_id: null
     });
   });
 
@@ -124,7 +151,10 @@ function autosaveSchedule() {
       'Content-Type': 'application/json',
       'X-CSRFToken': getCookie('csrftoken')
     },
-    body: JSON.stringify({ assignments })
+    body: JSON.stringify({
+      assignments: assignments,
+      day_of_week: "{{ day_of_week }}"
+    })
   })
   .then(response => response.json())
   .then(data => {
@@ -138,6 +168,7 @@ function autosaveSchedule() {
     console.error("Autosave error:", error);
   });
 }
+
 
 function showSaveIndicator() {
   const statusEl = document.getElementById("save-status");
