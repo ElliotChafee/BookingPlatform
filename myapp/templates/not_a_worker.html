@@ -1,0 +1,25 @@
+{% extends "client/client_base.html" %}
+{% block title %}Access Restricted{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">Oops! You're not a worker 🐾</h1>
+  <p style="margin-bottom: 20px;">This part of the site is just for workers. Would you like to log out or go to your client dashboard?</p>
+
+  <div style="display: flex; gap: 20px; justify-content: center;">
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="basic-button" type="submit">Log Out</button>
+    </form>
+
+    <a href="{% url 'client_dashboard' %}" class="basic-button">Client Dashboard</a>
+  </div>
+</div>
+
+<style>
+.clients-container {
+  text-align: center;
+  margin-top: 100px;
+}
+</style>
+{% endblock %}

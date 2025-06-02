@@ -15,7 +15,7 @@ class ClientForm(forms.ModelForm):
 
     # Add the field with no initial queryset
     assigned_user = forms.ModelChoiceField(
-        queryset=User.objects.none(),
+        queryset=User.objects.filter(userprofile__is_client=True),
         required=False,
         label="Assign to User",
         widget=forms.Select(attrs={'class': 'form-control'})
@@ -28,7 +28,7 @@ class ClientForm(forms.ModelForm):
             'owner_name', 'dog_name', 'email',
             'phone_primary', 'phone_secondary', 'address',
             'code_or_key', 'high_risk', 'time_window', 'walk_length',
-            'category', 'instructions', 'profile_picture'
+            'category', 'instructions', 'profile_picture', 'assigned_user'
         ]
         widgets = {
             'category': forms.Select(attrs={'class': 'form-control'}),
@@ -43,11 +43,6 @@ class ClientForm(forms.ModelForm):
         user = kwargs.pop('request_user', None)
         super().__init__(*args, **kwargs)
 
-        # Only show user dropdown to staff
-        if user and user.is_staff:
-            self.fields['assigned_user'].queryset = User.objects.all()
-        else:
-            self.fields.pop('assigned_user', None)
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip()
@@ -65,7 +60,7 @@ class ClientForm(forms.ModelForm):
 # -------------------------------
 class AssignClientForm(forms.ModelForm):
     assigned_user = forms.ModelChoiceField(
-        queryset=User.objects.filter(userprofile__is_worker=True),  # only workers
+        queryset=User.objects.filter(userprofile__is_worker=True),
         label="Assign to Worker"
     )
     class Meta:

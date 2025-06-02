@@ -1,0 +1,76 @@
+{% extends "client/client_base.html" %}
+{% block title %}Choose a Service{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">🐶 Schedule a Service 🐶</h1>
+
+  {% if services %}
+    <div class="service-options">
+      {% for service in services %}
+  {% if service.slug == "other" %}
+    <a href="{% url 'choose_other_service' %}" class="service-card">
+  {% else %}
+<a href="{% url 'service_calendar' service.slug %}" class="service-card">
+  {% endif %}
+      <div class="service-icon">{{ service.icon }}</div>
+      <div class="service-name">{{ service.name }}</div>
+    </a>
+{% endfor %}
+
+    </div>
+  {% else %}
+    <p style="color: red; font-weight: bold;">
+      ⚠️ The 'services' list is empty or missing!
+    </p>
+  {% endif %}
+</div>
+
+<style>
+.clients-container {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.clients-title {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.service-options {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+
+.service-card {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+  text-align: center;
+  width: 200px;
+  padding: 30px 20px;
+  text-decoration: none;
+  color: black;
+  transition: transform 0.2s ease;
+}
+
+.service-card:hover {
+  transform: translateY(-5px);
+  background-color: #f1f1f1;
+}
+
+.service-icon {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+}
+
+.service-name {
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+</style>
+{% endblock %}

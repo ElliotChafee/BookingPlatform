@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Requests{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title text-center">Appointment Requests</h1>
+
+  {% if appointments %}
+    <div class="row justify-content-center">
+      {% for appt in appointments %}
+        <div class="col-md-8">
+          <div class="card mb-4 shadow-sm p-3 rounded">
+            <p><strong>Client:</strong> {{ appt.client.user.first_name }} {{ appt.client.user.last_name }}</p>
+            <p><strong>Dog:</strong> {{ appt.client.dog_name }}</p>
+            <p><strong>Service:</strong> {{ appt.service_type|title }}</p>
+            <p><strong>Date:</strong> {{ appt.date }}</p>
+            <p><strong>Time:</strong> {{ appt.time_slot }}</p>
+
+            <div class="d-flex justify-content-between mt-3">
+              <button class="basic-button" onclick="showConfirmModal({{ appt.id }}, 'approve')">Accept</button>
+              <button class="basic-button danger" onclick="showConfirmModal({{ appt.id }}, 'decline')">Decline</button>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-center mt-5">No pending appointment requests.</p>
+  {% endif %}
+</div>
+
+<!-- ✅ Confirmation Modal -->
+<div id="confirmationModal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <p id="confirmationText"></p>
+    <form id="confirmForm" method="POST" action="">
+      {% csrf_token %}
+      <button type="submit" class="basic-button">Yes, Confirm</button>
+      <button type="button" class="basic-button danger" onclick="closeConfirmModal()">Cancel</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.card {
+  background-color: #ffffff;
+  border: 1px solid #ddd;
+}
+.basic-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #4b5592;
+  color: white;
+  text-decoration: none;
+  text-align: center;
+  transition: 0.3s;
+}
+.basic-button:hover {
+  text-decoration: underline;
+  color: white;
+}
+.basic-button.danger {
+  background-color: #aa3a3a;
+}
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+}
+</style>
+
+<script>
+function showConfirmModal(apptId, action) {
+  const actionText = action === 'approve' ? 'approve' : 'decline';
+  document.getElementById("confirmationText").innerText =
+    `Are you sure you want to ${actionText} this appointment?`;
+
+  const form = document.getElementById("confirmForm");
+  form.action = action === 'approve'
+    ? `/admin-panel/appointment/${apptId}/action/?approve=true`
+    : `/admin-panel/appointment/${apptId}/action/?approve=false`;
+
+  document.getElementById("confirmationModal").style.display = "flex";
+}
+
+function closeConfirmModal() {
+  document.getElementById("confirmationModal").style.display = "none";
+}
+</script>
+{% endblock %}

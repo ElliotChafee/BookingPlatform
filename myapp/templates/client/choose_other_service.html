@@ -1,0 +1,90 @@
+{% extends "client/client_base.html" %}
+{% block title %}Choose a Service{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">Please Select a Service:</h1>
+
+  <form method="POST" class="service-form">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="other_service" class="form-label">Select a Service</label>
+      <select name="other_service" id="other_service" class="form-control basic-select" required>
+        <option value="">-- Please choose an option --</option>
+        <option value="Taxi">Taxi</option>
+        <option value="Overnight">Overnight</option>
+        <option value="Field Trip">Field Trip</option>
+        <option value="Yard Cleanup">Yard Cleanup</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary submit-btn mt-3">Continue</button>
+  </form>
+</div>
+
+<style>
+.clients-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 30px 20px;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
+  text-align: center;
+  margin-top: 40px;
+}
+
+.clients-title {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.service-form .form-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.service-form .form-label {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.basic-select {
+  width: 100%;
+  padding: 10px;
+  font-size: 1rem;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.submit-btn {
+  font-size: 1.1rem;
+  padding: 10px 24px;
+  border-radius: 8px;
+  background-color: #4b5592;
+  border: none;
+  color: white;
+  font-weight: 600;
+}
+
+.submit-btn:hover {
+  background-color: #3a4479;
+}
+
+@media (max-width: 600px) {
+  .clients-container {
+    margin: 20px 10px;
+    padding: 20px 15px;
+  }
+
+  .clients-title {
+    font-size: 1.5rem;
+  }
+
+  .submit-btn {
+    width: 100%;
+  }
+}
+</style>
+{% endblock %}

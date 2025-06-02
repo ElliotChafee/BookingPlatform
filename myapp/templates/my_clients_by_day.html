@@ -14,21 +14,41 @@
     <form id="hasMetForm" method="post" action="{% url 'end_day_and_save_met' day_of_week=day_of_week %}">
       {% csrf_token %}
       <ul class="client-list">
-        {% for assignment in assignments %}
-          <li class="client-item">
-            <label class="dog-label">
-              <span class="dog-name">
-                <a href="{% url 'client_detail' assignment.client.id %}" class="client-link">
-                  {{ assignment.client.dog_name }}
-                </a>
-              </span>
-              <input type="checkbox" class="met-checkbox"
-                name="met_dogs"
-                value="{{ assignment.client.id }}">
-            </label>
-            <p class="client-address">{{ assignment.client.address }}</p>
-          </li>
-        {% endfor %}
+      {% for assignment in assignments %}
+  <li class="client-item position-relative">
+    <!-- Three-dot dropdown -->
+    <div class="dropdown-container">
+      <button class="dropdown-button" type="button" onclick="toggleDropdown(this)">⋮</button>
+      <div class="dropdown-menu">
+        <form method="post" action="{% url 'reassign_dog' %}">
+          {% csrf_token %}
+          <input type="hidden" name="dog_id" value="{{ assignment.client.id }}">
+          <label for="new_worker">Give to:</label>
+          <select name="new_worker_id" required>
+            {% for worker in workers %}
+              {% if worker.id != current_worker_id %}
+                <option value="{{ worker.id }}">{{ worker.username }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+          <button type="submit" class="dropdown-submit">Confirm</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Existing dog info block -->
+    <label class="dog-label">
+      <span class="dog-name">
+        <a href="{% url 'client_detail' assignment.client.id %}" class="client-link">
+          {{ assignment.client.dog_name }}
+        </a>
+      </span>
+      <input type="checkbox" class="met-checkbox" name="met_dogs" value="{{ assignment.client.id }}">
+    </label>
+    <p class="client-address">{{ assignment.client.address }}</p>
+  </li>
+{% endfor %}
+
       </ul>
 
       <!-- Button to open the mileage modal -->
@@ -52,6 +72,21 @@
 function openMileageModal() {
   document.getElementById('mileageModal').style.display = 'block';
 }
+
+function toggleDropdown(button) {
+  const menu = button.nextElementSibling;
+  menu.style.display = (menu.style.display === "block") ? "none" : "block";
+  // Close any other open menus
+  document.querySelectorAll('.dropdown-menu').forEach(el => {
+    if (el !== menu) el.style.display = 'none';
+  });
+}
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.dropdown-container')) {
+    document.querySelectorAll('.dropdown-menu').forEach(menu => menu.style.display = 'none');
+  }
+});
+
 </script>
 
 <style>
@@ -68,6 +103,58 @@ function openMileageModal() {
   font-weight: bold;
   margin-bottom: 20px;
 }
+
+.position-relative {
+  position: relative;
+}
+
+.dropdown-container {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.dropdown-button {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 30px;
+  right: 0;
+  background: white;
+  border: 1px solid #ccc;
+  padding: 10px;
+  border-radius: 5px;
+  z-index: 10;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.dropdown-menu select,
+.dropdown-menu button {
+  margin-top: 5px;
+  display: block;
+  width: 100%;
+}
+
+.dropdown-submit {
+  background-color: #4b5592;
+  color: white;
+  border: none;
+  padding: 5px;
+  border-radius: 4px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+.dropdown-submit:hover {
+  background-color: #3a4378;
+}
+
 
 .error-message {
   font-size: 1.2rem;

@@ -3,172 +3,53 @@
 {% block title %}Admin Panel{% endblock %}
 
 {% block content %}
-  <h1 class="text-center">Admin Panel</h1>
+<div class="clients-container">
+  <h1 class="clients-title">Admin Panel</h1>
 
-  <h2> Daily Mileage Reports</h2>
-  <table class="report-table">
-    <thead>
-      <tr>
-        <th>User</th>
-        <th>Starting Mileage</th>
-        <th>Ending Mileage</th>
-        <th>Total Miles Traveled</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for user, data in mileage_reports.items %}
-        <tr>
-          <td>{{ user }}</td>
-          <td>{{ data.start_mileage }}</td>
-          <td>{{ data.end_mileage }}</td>
-          <td>{{ data.total_miles }}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="4">No mileage data available.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <h2> Dogs Visited</h2>
-  <table class="report-table">
-    <thead>
-      <tr>
-        <th>User</th>
-        <th> Dogs Visited</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for report in client_reports %}
-        <tr>
-          <td>{{ report.user__username }}</td>
-          <td>{{ report.total_clients }}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="2">No data available.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-
-  <style>
-    .report-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
-    }
-
-    .report-table th, .report-table td {
-      border: 1px solid #ccc;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .history-link-button {
-  display: inline-block;
-  background-color: #4b5592;
-  color: white;
-  padding: 10px 20px;
-  border-radius: 6px;
-  text-decoration: none;
-  font-weight: bold;
-  transition: background-color 0.3s ease-in-out;
-}
-
-.history-link-button:hover {
-  background-color: #3a4378;
-}
-
-.admin-tools-container {
-  text-align: center;
-  margin-top: 40px;
-}
-
-.toggle-button {
-  background-color: #4b5592;
-  color: white;
-  padding: 10px 20px;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-.toggle-button:hover {
-  background-color: #3a4378;
-}
-
-.admin-tools-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-
-
-.admin-tools-container {
-  text-align: center;
-  margin-top: 40px;
-}
-
-.toggle-button {
-  background-color: #4b5592;
-  color: white;
-  padding: 10px 20px;
-  border-radius: 6px;
-  border: none;
-  cursor: pointer;
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-.toggle-button:hover {
-  background-color: #3a4378;
-}
-
-.admin-tools-menu {
-  overflow: hidden;
-  max-height: 0;
-  transition: max-height 0.4s ease-out;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-}
-
-.admin-tools-menu.expanded {
-  max-height: 500px;
-  transition: max-height 0.5s ease-in;
-}
-
-.admin-tools-menu.collapsed {
-  max-height: 0;
-}
-
-
-
-  </style>
-
-
-
-<div class="admin-tools-container">
-  <button class="toggle-button" onclick="toggleAdminTools()">⚙️ Admin Tools</button>
-    <div id="admin-tools-menu" class="admin-tools-menu collapsed">
-    <a href="{% url 'admin_history' %}" class="basic-button">View 2-Week History</a>
-    <a href="{% url 'add_worker' %}" class="basic-button">Add New Worker</a>
-    <a href="{% url 'add_client_user' %}" class="basic-button">Add New Client</a>
+  <div class="service-button-container">
+    <a href="{% url 'manage_workers' %}" class="service-button">Manage Workers</a>
+    <a href="{% url 'manage_clients' %}" class="service-button">Manage Clients</a>
+    <a href="{% url 'admin_history' %}" class="service-button">View Two Week History</a>
+    <a href="{% url 'review_uploaded_dog_forms' %}" class="service-button">Paperwork Submissions</a>
+    <a href="{% url 'appointment_inbox' %}" class="service-button">Appointment Requests</a>
+        <a href="#" class="service-button">Invoices</a>
   </div>
 </div>
 
+<style>
+.clients-title {
+  text-align: center;
+}
 
+.service-button-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+  justify-content: center;
+  margin-top: 30px;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
 
+.service-button {
+  background-color: #4b5592;
+  color: white;
+  padding: 20px 30px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  text-decoration: none;
+  text-align: center;
+  transition: 0.2s ease;
+  display: block;
+}
 
-<script>
-  function toggleAdminTools() {
-    const menu = document.getElementById("admin-tools-menu");
-    menu.classList.toggle("collapsed");
-    menu.classList.toggle("expanded");
-  }
-</script>
-
+.service-button:hover {
+  color: white;
+  text-decoration: underline;
+  background-color: #3a4378;
+}
+</style>
 
 {% endblock %}

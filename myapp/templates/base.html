@@ -70,51 +70,41 @@
         {% block content %} {% endblock %}
     </div>
 
-    <!-- ✅ Sticky Bottom Navbar (Mobile-Friendly) -->
-    <nav class="navbar navbar-expand-lg bottom-navbar">
-        <div class="container d-flex justify-content-center">
-          <ul class="navbar-nav w-100 d-flex justify-content-between align-items-center px-3">
+   <!-- ✅ Sticky Bottom Navbar (Mobile-Friendly) -->
+<nav class="navbar navbar-expand-lg bottom-navbar">
+  <div class="container d-flex justify-content-center">
+<ul class="navbar-nav w-100 d-flex justify-content-around align-items-center px-3 flex-row">
 
-    <!-- Left: Admin Tools -->
-    {% if request.user.is_staff %}
-    <li class="nav-item dropup">
-        <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            Admin Tools
-        </a>
-        <div class="dropdown-menu" aria-labelledby="adminDropdown">
-            <a class="dropdown-item" href="{% url 'manage_workers' %}">Manage Workers</a>
-            <a class="dropdown-item" href="{% url 'manage_clients' %}">Manage Clients</a>
-            <a class="dropdown-item" href="{% url 'admin_history' %}">View Two Week History</a>
-            <a class="dropdown-item" href="{% url 'review_uploaded_dog_forms' %}">Inbox</a>
-        </div>
-    </li>
-    {% endif %}
+      <!-- Left: Admin Tools -->
+      {% if request.user.is_staff %}
+<li class="nav-item mr-auto">
+  <a class="nav-link" href="{% url 'admin_panel' %}">Admin Panel</a>
+</li>
 
-    <!-- Centered: Calendar | Home | Clients -->
-    <ul class="d-flex mx-auto" style="gap: 30px; align-items: center;">
-    <li class="nav-item"><a class="nav-link" href="{% url 'weekly_calendar' %}">Calendar</a></li>
-    <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
-    <li class="nav-item"><a class="nav-link" href="{% url 'client_list' %}">All Clients</a></li>
-</ul>
+      {% endif %}
 
+      <!-- Centered: Calendar | Home | Clients -->
+      <li class="nav-item"><a class="nav-link" href="{% url 'weekly_calendar' %}">Calendar</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
+      <li class="nav-item"><a class="nav-link" href="{% url 'client_list' %}">All Clients</a></li>
 
-    <!-- Right: Login/Logout -->
-    <li class="nav-item">
+      <!-- Right: Login/Logout -->
+      <li class="nav-item ml-auto">
         {% if request.user.is_authenticated %}
         <form method="post" action="{% url 'logout' %}" style="display:inline;">
-            {% csrf_token %}
-            <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
-                Logout
-            </button>
+          {% csrf_token %}
+          <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
+            Logout
+          </button>
         </form>
         {% else %}
         <a class="nav-link" href="{% url 'login' %}">Login</a>
         {% endif %}
-    </li>
-</ul>
+      </li>
+    </ul>
+  </div>
+</nav>
 
-        </div>
-    </nav>
 
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>

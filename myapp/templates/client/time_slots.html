@@ -1,0 +1,80 @@
+{% extends "client/client_base.html" %}
+{% block title %}Select a Time Slot{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">Schedule a {{ service_type|title }} on {{ date }}</h1>
+
+  <div class="button-container">
+    {% for slot in time_slots %}
+      <button class="basic-button" onclick="confirmSlot('{{ slot }}')">{{ slot }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="confirmationModal" style="display: none;" class="modal-overlay">
+  <div class="modal-content">
+    <p id="modalText"></p>
+    <form method="POST" action="">
+      {% csrf_token %}
+      <input type="hidden" name="confirmed_slot" id="confirmedSlot">
+      <button type="submit" class="basic-button">Yes, Confirm</button>
+      <button type="button" class="basic-button" onclick="closeModal()">Cancel</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.button-container {
+  text-align: center;
+  margin-top: 30px;
+}
+.basic-button {
+  display: inline-block;
+  margin: 10px;
+  padding: 10px 20px;
+  background-color: #4b5592;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.basic-button:hover {
+  text-decoration: underline;
+  color: white;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+}
+</style>
+
+<script>
+function confirmSlot(slot) {
+  document.getElementById("modalText").innerText =
+    "Schedule a {{ service_type|title }} on {{ date }} during " + slot + "?";
+  document.getElementById("confirmedSlot").value = slot;
+  document.getElementById("confirmationModal").style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("confirmationModal").style.display = "none";
+}
+</script>
+{% endblock %}

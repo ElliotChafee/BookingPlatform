@@ -161,3 +161,54 @@ class SubmittedDogForm(models.Model):
 
     def __str__(self):
         return f"{self.client.username} - Form submitted {self.submitted_at.strftime('%Y-%m-%d')}"
+
+# -------------------------------
+# Scheduling different services.
+# -------------------------------
+class WalkAppointment(models.Model):
+    client = models.ForeignKey(Client, on_delete=models.CASCADE)
+    dog_name = models.CharField(max_length=100)
+    date = models.DateField()
+    time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class GroomingAppointment(models.Model):
+    client = models.ForeignKey(Client, on_delete=models.CASCADE)
+    dog_name = models.CharField(max_length=100)
+    date = models.DateField()
+    time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class BoardingAppointment(models.Model):
+    client = models.ForeignKey(Client, on_delete=models.CASCADE)
+    dog_name = models.CharField(max_length=100)
+    date = models.DateField()
+    time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class MiscAppointment(models.Model):
+    client = models.ForeignKey(Client, on_delete=models.CASCADE)
+    dog_name = models.CharField(max_length=100)
+    date = models.DateField()
+    time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class AppointmentRequest(models.Model):
+        SERVICE_TYPES = [
+            ("walk", "Walk"),
+            ("grooming", "Grooming"),
+            ("boarding", "Boarding"),
+            ("misc", "Misc"),
+        ]
+
+        client = models.ForeignKey(Client, on_delete=models.CASCADE)
+        service_type = models.CharField(max_length=20, choices=SERVICE_TYPES)
+        date = models.DateField()
+        time_slot = models.CharField(max_length=10)
+        approved = models.BooleanField(null=True, default=None)  # None = pending
+
+        created_at = models.DateTimeField(auto_now_add=True)
+
+        def __str__(self):
+            return f"{self.client.dog_name} | {self.service_type.title()} on {self.date} at {self.time_slot}"
+

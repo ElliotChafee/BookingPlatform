@@ -13,36 +13,33 @@ urlpatterns = [
     path('home/', home),
     path('client-dashboard/', client_dashboard, name='client_dashboard'),
 
-    # Client: Dog Info & Forms
-    path('client/my-dog/', my_dog, name='my-dog'),
-    path('client/my-dog/edit/', edit_dog_info, name='edit_dog_info'),
-    path('client/upload-dog-form/', upload_dog_form, name='upload-dog-form'),
-    path('client/submit-dog/', submit_dog, name='submit-dog'),
-    path('client/request/', client_request, name='client_request'),
-    path('client/schedule/', client_schedule, name='client_schedule'),
-    path('client/schedule-calendar/', client_schedule_calendar, name='client_schedule_calendar'),
+
 
     # Admin: Dog Approvals & User Assignments
     path('admin-panel/review-dogs/', review_pending_dogs, name='review-pending-dogs'),
     path('admin-panel/approve-dog/<int:dog_id>/', approve_dog, name='approve-dog'),
+    path('admin-panel/appointment/<int:appointment_id>/decline/', decline_appointment, name='decline_appointment'),
+
+    path('admin-panel/appointment/<int:appointment_id>/action/', approve_appointment, name='approve_appointment'),
     path('admin-panel/deny-dog/<int:dog_id>/', deny_dog, name='deny-dog'),
     path('admin-panel/assign-user/', assign_user_to_client, name='assign-user-to-client'),
     path('admin-panel/review-dog-forms/', review_uploaded_dog_forms, name='review-dog-forms'),
     path('admin-panel/add-client/', add_client_user, name='add_client_user'),
     path('schedule/save/', save_schedule, name='save_schedule'),
     path('autosave-schedule/', autosave_schedule, name='autosave_schedule'),
+    path('admin-panel/appointment-inbox/', appointment_inbox, name='appointment_inbox'),
+
 
 
     # Admin Panel
     path('admin-panel/', admin_panel, name='admin_panel'),
     path('admin-panel/add-worker/', add_worker, name='add_worker'),
-
     path('admin-panel/manage-workers/', manage_workers, name='manage_workers'),
     path('admin-panel/delete-worker/<int:user_id>/', delete_worker, name='delete_worker'),
     path('admin-panel/history/', admin_history, name='admin_history'),
     path('manage-workers/', manage_workers, name='manage_workers'),
     path('manage-clients/', manage_clients, name='manage_clients'),
-    path('admin/inbox/', review_uploaded_dog_forms, name='review_uploaded_dog_forms'),
+    path('admin-panel/inbox/', review_uploaded_dog_forms, name='review_uploaded_dog_forms'),
 
 
 
@@ -64,6 +61,8 @@ urlpatterns = [
     # Daily Schedule & Routing
     path('schedule/<str:day_of_week>/', schedule_day, name='schedule_day'),
     path('schedule/<str:day_of_week>/<str:time_slot>/', schedule_client, name='schedule_client'),
+    path("reassign-dog/", reassign_dog, name="reassign_dog"),
+
     path('schedule/unassign/<int:assignment_id>/', unassign_client, name='unassign_client'),
     path('optimized-route/', optimized_route, name='optimized_route'),
     path('optimized-route/<str:day_of_week>/', optimized_route_view, name='optimized_route_view'),
@@ -78,6 +77,18 @@ urlpatterns = [
     path('post/<int:post_id>/delete/', delete_post, name='delete_post'),
     path('create-post/', create_post, name='create_post'),
     path('add-comment/<int:post_id>/', add_comment, name='add_comment'),
+
+    # Client: Dog Info & Forms
+    path('client/my-dog/', my_dog, name='my-dog'),
+    path('client/my-dog/edit/', edit_dog_info, name='edit_dog_info'),
+    path('client/upload-dog-form/', upload_dog_form, name='upload-dog-form'),
+    path('select-service/', select_service, name='select_service'),
+    path('client/schedule/<str:service_type>/', service_calendar, name='service_calendar'),
+    path('client/submit-dog/', submit_dog, name='submit-dog'),
+    path('client/schedule/', client_schedule, name='client_schedule'),
+    path('client/schedule-calendar/', client_schedule_calendar, name='client_schedule_calendar'),
+    path('client/schedule/<str:service_type>/<str:date>/', schedule_time_slots, name='schedule_time_slots'),
+    path('client/choose-other-service/', choose_other_service, name='choose_other_service'),
 
     # Chat
     path('chat/', chat_page, name='chat'),
