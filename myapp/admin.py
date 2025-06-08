@@ -1,5 +1,8 @@
 from django.contrib import admin
 from .models import Client, WeeklyAssignment
+from .models import ClientAlert
+
+
 
 @admin.register(Client)
 class ClientAdmin(admin.ModelAdmin):

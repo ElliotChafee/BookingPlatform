@@ -75,13 +75,14 @@
   <div class="container d-flex justify-content-center">
 <ul class="navbar-nav w-100 d-flex justify-content-around align-items-center px-3 flex-row">
 
-      <!-- Left: Admin Tools -->
-      {% if request.user.is_staff %}
-<li class="nav-item mr-auto">
-  <a class="nav-link" href="{% url 'admin_panel' %}">Admin Panel</a>
+   <li class="nav-item mr-auto">
+  {% if request.user.is_staff %}
+    <a class="nav-link" href="{% url 'admin_panel' %}">Admin Panel</a>
+  {% else %}
+    <span class="nav-link invisible">Spacer</span>  <!-- keeps spacing consistent -->
+  {% endif %}
 </li>
 
-      {% endif %}
 
       <!-- Centered: Calendar | Home | Clients -->
       <li class="nav-item"><a class="nav-link" href="{% url 'weekly_calendar' %}">Calendar</a></li>

@@ -1,18 +1,60 @@
-from django.http import HttpResponseForbidden
-from django.core.management.base import BaseCommand
-from django.shortcuts import get_object_or_404
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Count
+from .forms import *
+from .models import *
 import requests
+import json
+import logging
+
+from collections import defaultdict
+from django.http import HttpResponse
+from calendar import monthrange, month_name, weekday
+from datetime import date, timedelta, datetime
+
+from django.core.management.base import BaseCommand
+from django.db.models import Q
+from django.db.models import Count
 from geopy.distance import geodesic
-from .models import Client, WeeklyAssignment, Post, Comment, Message, MileageEntry
-from .forms import ClientForm, AssignClientForm, PostForm, CommentForm
 from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.views import LoginView
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserCreationForm
+from django.utils.timezone import now
+from django.http import HttpResponseForbidden
+from django.shortcuts import render
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, get_object_or_404
+from django.utils.timezone import localtime
 
 
-@login_required
+
+
+
 def client_dashboard(request):
-    return render(request, 'client/dashboard.html')
+    user = request.user
+    client = Client.objects.get(user=user)
+
+    # Box A: Show warning if Friday/Saturday/Sunday
+    today = date.today()
+    is_warning_day = today.weekday() in [4, 5, 6]  # 4 = Friday
+
+    # Box C: Alerts — global (@everyone) or client-specific
+    alerts = ClientAlert.objects.all().order_by('-created_at')[:5]
+
+    weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
+    return render(request, 'client/dashboard.html', {
+        'alerts': alerts,
+        'is_warning_day': is_warning_day,
+        'countdown_days': (6 - today.weekday()),  # For the Sunday 11:59 PM reminder
+        'weekdays': weekdays,
+    })
+
+
+
 
 
 # ========== Utility Functions ==========
@@ -20,7 +62,6 @@ def client_dashboard(request):
 def is_admin(user):
     return user.is_authenticated and user.is_staff
 
-from django.contrib.auth.decorators import login_required, user_passes_test
 
 def is_client(user):
     return hasattr(user, 'userprofile') and user.userprofile.is_client
@@ -35,7 +76,7 @@ def get_lat_lon(address, timeout=3):
             'limit': 1
         }
         response = requests.get(url, params=params, timeout=timeout)
-        response.raise_for_status()  # raise HTTPError for bad responses
+        response.raise_for_status()
         data = response.json()
         if data:
             return float(data[0]['lat']), float(data[0]['lon'])
@@ -51,12 +92,7 @@ def save_client_coordinates(client):
             client.longitude = lon
             client.save()
 
-from django.contrib.auth.views import LoginView
-from django.shortcuts import redirect
 
-from django.contrib.auth.views import LoginView
-from django.shortcuts import redirect
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -151,8 +187,6 @@ def add_client(request):
 
     return render(request, 'add_client.html', {'form': form})
 
-
-
 @login_required
 @user_passes_test(is_admin)
 def edit_client(request, client_id):
@@ -196,7 +230,6 @@ def weekly_calendar(request):
         if assignment.day_of_week in week_data:
             week_data[assignment.day_of_week].append(assignment)
         else:
-            # Optionally: log or handle invalid day assignments
             print(f"Warning: Skipping assignment with invalid day '{assignment.day_of_week}'")
 
     today = now().date()
@@ -206,8 +239,7 @@ def weekly_calendar(request):
         'start_mileage_exists': start_mileage_exists
     })
 
-from django.contrib.auth.decorators import login_required
-from django.views.decorators.csrf import csrf_exempt
+
 
 @login_required
 @csrf_exempt
@@ -224,19 +256,38 @@ def update_has_met(request):
         return redirect('weekly_calendar')
     return redirect('weekly_calendar')
 
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, get_object_or_404
-from .models import WeeklyAssignment, User
 
+@csrf_exempt
 @login_required
 def reassign_dog(request):
-    if request.method == "POST":
-        dog_id = request.POST.get("dog_id")
-        new_worker_id = request.POST.get("new_worker_id")
-        assignment = get_object_or_404(WeeklyAssignment, client_id=dog_id)
-        assignment.worker_id = new_worker_id
+    if request.method != "POST":
+        return JsonResponse({"error": "Invalid method"}, status=405)
+
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        dog_id = data.get("dog_id")
+        new_worker_id = data.get("new_worker_id")
+        day_of_week = data.get("day_of_week")
+
+        if not dog_id or not new_worker_id or not day_of_week:
+            return JsonResponse({"error": "Missing data"}, status=400)
+
+        from .models import WeeklyAssignment
+        assignment = WeeklyAssignment.objects.filter(client_id=dog_id, day_of_week=day_of_week).first()
+
+        if not assignment:
+            return JsonResponse({"error": "Assignment not found"}, status=404)
+
+        assignment.user_id = new_worker_id
         assignment.save()
-    return redirect(request.META.get('HTTP_REFERER', '/'))
+
+        return JsonResponse({"status": "ok"})
+
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+
+
 
 
 @login_required
@@ -253,14 +304,16 @@ def assign_client_to_day(request, day_of_week):
         WeeklyAssignment.objects.create(client=client, user=user, day_of_week=day_of_week)
         return redirect('@login_required')
 
-
 @login_required
 def my_clients_by_day(request, day_of_week):
     assignments = WeeklyAssignment.objects.filter(user=request.user, day_of_week=day_of_week)
-    clients = [a.client for a in assignments if a.client.latitude and a.client.longitude]
+
+    clients = [a.client for a in assignments]
 
     today = now().date()
-    start_mileage_exists = MileageEntry.objects.filter(user=request.user, date=today, entry_type="start").exists()
+    start_mileage_exists = MileageEntry.objects.filter(
+        user=request.user, date=today, entry_type="start"
+    ).exists()
 
     workers = User.objects.filter(userprofile__is_worker=True)
     current_worker_id = request.user.id
@@ -269,39 +322,29 @@ def my_clients_by_day(request, day_of_week):
         return render(request, 'my_clients_by_day.html', {
             'assignments': [],
             'day_of_week': day_of_week,
-            'error': 'No clients with valid locations found.',
+            'error': 'No clients assigned today.',
             'start_mileage_exists': start_mileage_exists,
             'current_worker_id': current_worker_id,
             'workers': workers,
         })
 
-    start_location = (41.8781, -87.6298)  # fallback starting point
-    sorted_assignments = sorted(assignments,
-                                key=lambda a: geodesic(start_location, (a.client.latitude, a.client.longitude)).miles)
+    sorted_assignments = assignments
+
+    already_met_ids = WorkerDogRelationship.objects.filter(
+        worker=request.user, has_met=True
+    ).values_list('dog_id', flat=True)
 
     return render(request, 'my_clients_by_day.html', {
         'assignments': sorted_assignments,
         'day_of_week': day_of_week,
         'start_mileage_exists': start_mileage_exists,
-        'workers': workers,  
+        'workers': workers,
         'current_worker_id': current_worker_id,
-    })
-
-    from .models import WorkerDogRelationship
-    already_met_ids = WorkerDogRelationship.objects.filter(worker=request.user, has_met=True).values_list('dog_id', flat=True)
-
-    return render(request, 'my_clients_by_day.html', {
-        'assignments': assignments,
-        'day_of_week': day_of_week,
         'already_met_ids': already_met_ids,
     })
 
-# ========== Daily Scheduling Views ==========
 
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.views.decorators.csrf import csrf_exempt
-from django.http import JsonResponse
-import json
+# ========== Daily Scheduling Views ==========
 
 @csrf_exempt
 def autosave_schedule(request):
@@ -313,7 +356,6 @@ def autosave_schedule(request):
         assignments = data.get('assignments', [])
         day = data.get('day_of_week', 'monday')
 
-        # First, delete all assignments for that day
         WeeklyAssignment.objects.filter(day_of_week=day).delete()
 
         saved = 0
@@ -340,9 +382,6 @@ def autosave_schedule(request):
 
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=500)
-
-
-
 
 @login_required
 @user_passes_test(is_admin)
@@ -408,7 +447,6 @@ def schedule_day(request, day_of_week):
         'current_worker_id': request.user.id,
     })
 
-
 @require_POST
 @require_POST
 @login_required
@@ -440,8 +478,6 @@ def save_schedule(request):
     return redirect('schedule_day', day_of_week=day)
 
 
-from django.views.decorators.csrf import csrf_exempt
-
 @login_required
 def end_day_and_save_met(request, day_of_week):
     worker = request.user
@@ -465,9 +501,6 @@ def end_day_and_save_met(request, day_of_week):
                 return redirect('weekly_calendar')
 
     return redirect('weekly_calendar')
-
-
-
 
 @login_required
 @user_passes_test(is_admin)
@@ -520,9 +553,6 @@ def unassign_client(request, assignment_id):
         'assignment': assignment,
         'workers': workers
     })
-
-
-
 
 # ========== Mileage Views ==========
 
@@ -666,15 +696,26 @@ def chat_page(request):
 
 # ========== Admin Panel ==========
 
-from django.contrib.auth.forms import UserCreationForm
+@login_required
+@user_passes_test(lambda u: u.is_staff)
+def send_alert(request):
+    if request.method == "POST":
+        form = ClientAlertForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('admin_panel')  # or wherever you want to redirect after
+    else:
+        form = ClientAlertForm()
 
-from .forms import WorkerCreationForm
+    return render(request, 'send_alert.html', {'form': form})
 
 @login_required
 @user_passes_test(lambda u: u.is_staff)
 def appointment_inbox(request):
     pending = AppointmentRequest.objects.filter(approved=None).order_by('date', 'time_slot')
     return render(request, "appointment_inbox.html", {"appointments": pending})
+
+
 
 
 @login_required
@@ -686,13 +727,40 @@ def approve_appointment(request, appointment_id):
 
     if action == "approve":
         appt.approved = True
+        appt.save()
+
+        # Normalize the service type
+        service_type = appt.service_type.lower()
+
+        model_map = {
+            "walk": WalkAppointment,
+            "walks": WalkAppointment,  # handles plural typo
+            "grooming": GroomingAppointment,
+            "boarding": BoardingAppointment,
+            "misc": MiscAppointment
+        }
+
+        model_cls = model_map.get(service_type)
+
+        if model_cls:
+            model_cls.objects.create(
+                client=appt.client,
+                dog_name=appt.client.dog_name,
+                date=appt.date,
+                time_slot=appt.time_slot
+            )
+        elif service_type == "overnight":
+            # Log or store somewhere that overnight requests are separate
+            print(f"[INFO] Overnight request approved: {appt}")
+            # Optionally: create a dedicated OvernightAppointment model
+        else:
+            print(f"[WARNING] Unknown service_type '{appt.service_type}' — nothing created.")
+
     elif action == "decline":
         appt.approved = False
-    appt.save()
+        appt.save()
 
     return redirect('appointment_inbox')
-
-
 
 
 @login_required
@@ -772,12 +840,7 @@ def deny_dog(request, dog_id):
     dog.save()
     return redirect('review-pending-dogs')
 
-# views.py
-from django.contrib.auth.decorators import login_required
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib import messages
-from .forms import AssignUserToClientForm
-from .models import Client
+
 
 @staff_member_required
 def assign_user_to_client(request):
@@ -813,8 +876,7 @@ def delete_worker(request, user_id):
     return redirect('manage_workers')
 
 
-from django.contrib.auth.models import User
-from .models import WorkerDogRelationship, WeeklyAssignment
+
 
 @login_required
 @user_passes_test(is_admin)
@@ -914,8 +976,7 @@ def admin_history(request):
         'mileage_history': mileage_history
     })
 
-from django.contrib.auth.forms import UserCreationForm
-from .models import UserProfile
+
 
 @login_required
 @user_passes_test(is_admin)
@@ -951,13 +1012,11 @@ class Command(BaseCommand):
 
 # ========== Client Side ==========
 
-@login_required
-def client_dashboard(request):
-    return render(request, 'client/dashboard.html')
-
-
-from calendar import weekday
-
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from calendar import monthrange, weekday
+from datetime import date, timedelta
+from .models import AppointmentRequest, Client
 
 @login_required
 def client_schedule(request):
@@ -965,23 +1024,26 @@ def client_schedule(request):
     year = today.year
     month = today.month
 
-    # Get first and last day
+    # Get first and last day of month
     first_day = date(year, month, 1)
     last_day = date(year, month, monthrange(year, month)[1])
 
-    # Padding blanks for first week
-    first_weekday = weekday(year, month, 1)  # 0 = Monday, 6 = Sunday
-    blank_days = [None] * ((first_weekday + 1) % 7)  # Convert to Sunday=0, Monday=1, etc.
+    # Padding for calendar layout
+    first_weekday = weekday(year, month, 1)  # 0 = Monday
+    blank_days = [None] * ((first_weekday + 1) % 7)
 
-    # Generate all real days in month
+    # Generate all days in the month
     all_days = []
     current = first_day
     while current <= last_day:
         all_days.append(current)
         current += timedelta(days=1)
 
-    # Group appts
-    client = request.user.client
+    try:
+        client = Client.objects.get(user=request.user)
+    except Client.DoesNotExist:
+        return render(request, "client/no_dog_assigned.html")  # <- New page!
+
     appointments = AppointmentRequest.objects.filter(client=client, date__range=(first_day, last_day))
     appt_by_day = {}
     for appt in appointments:
@@ -996,8 +1058,6 @@ def client_schedule(request):
     })
 
 
-from .forms import ClientForm
-from .models import UserProfile
 
 @login_required
 def my_dog(request):
@@ -1028,12 +1088,6 @@ def edit_dog_info(request):
         form = ClientForm()
 
     return render(request, 'client/submit_dog.html', {'form': form})
-
-
-from .models import WeeklyAssignment
-from django.contrib.auth.decorators import login_required
-from collections import defaultdict
-
 
 
 @login_required
@@ -1083,28 +1137,6 @@ def upload_dog_form(request):
 
     return render(request, 'client/upload_dog_form.html', {'form': form})
 
-# views.py
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
-from .forms import SubmittedDogFormUploadForm
-
-@login_required
-def submit_dog(request):
-    if not request.user.userprofile.is_client:
-        return redirect('client_dashboard')
-
-    form = SubmittedDogFormUploadForm(request.POST or None, request.FILES or None)
-    if form.is_valid():
-        dog_form = form.save(commit=False)
-        dog_form.client = request.user
-        dog_form.save()
-        return redirect('client-dashboard')
-
-    return render(request, 'client/upload_dog_form.html', {'form': form})
-
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
-from .models import SubmittedDogForm
 
 @login_required
 def review_pending_dogs(request):
@@ -1116,23 +1148,24 @@ def review_pending_dogs(request):
         'submissions': pending_forms
     })
 
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
-from django.http import HttpResponse
+
+
 
 @login_required
 def select_service(request):
     try:
+        client = request.user.client
         services = [
             {"slug": "walk", "name": "Walk", "icon": "🐾"},
-            {"slug": "grooming", "name": "Grooming", "icon": "🛁"},
+            {"slug": "grooming", "name": "Grooming", "icon": "✂️"},
             {"slug": "boarding", "name": "Boarding", "icon": "🏠"},
             {"slug": "other", "name": "Other", "icon": "📋"},
         ]
-        print("Services list created!")
         return render(request, "client/select_service.html", {"services": services})
-    except Exception as e:
-        return HttpResponse(f"Error: {e}")
+    except AttributeError:
+        # This is the fix:
+        return render(request, "client/no_dog_assigned.html")
+
 
 @login_required
 @user_passes_test(is_client)
@@ -1145,12 +1178,46 @@ def choose_other_service(request):
 
 
 
+@login_required
+def overnight_booking_view(request):
+    today = now().date()
+    year = int(request.GET.get("year", today.year))
+    month = int(request.GET.get("month", today.month))
+    _, days_in_month = monthrange(year, month)
 
-from calendar import monthrange, month_name
-from datetime import date, timedelta
-from django.utils.timezone import now
+    first_day_of_week = date(year, month, 1).weekday()
+    first_day_of_sunday_week = (first_day_of_week + 1) % 7
 
-from django.http import HttpResponseForbidden
+    days = [date(year, month, day) for day in range(1, days_in_month + 1)]
+
+    if request.method == "POST":
+        date_str = request.POST.get("start_date")
+        if date_str:
+            start_date = datetime.strptime(date_str, "%Y-%m-%d")
+            start_dt = start_date.replace(hour=20, minute=0)
+            end_dt = start_dt + timedelta(hours=12)
+            client = Client.objects.get(user=request.user)
+
+            AppointmentRequest.objects.create(
+                client=client,
+                service_type="overnight",
+                date=start_dt,
+                time_slot="8PM–8AM"
+            )
+
+            messages.success(request, f"Overnight booked for {start_date.strftime('%B %d')}!")
+            return redirect("client_dashboard")
+
+    return render(request, "client/overnight_date_picker.html", {
+        "month": month,
+        "year": year,
+        "month_name": month_name[month],
+        "days": days,
+        "first_day_of_month": range(first_day_of_sunday_week),
+        "service_type": "overnight",
+    })
+
+
 
 @login_required
 def service_calendar(request, service_type):
@@ -1177,9 +1244,8 @@ def service_calendar(request, service_type):
         "first_day_of_month": range(first_day_of_sunday_week),
     })
 
-from .models import AppointmentRequest, Client
-from django.contrib import messages
-from datetime import datetime
+
+
 
 @login_required
 def schedule_time_slots(request, service_type, date):
@@ -1215,9 +1281,44 @@ def schedule_time_slots(request, service_type, date):
         "time_slots": time_slots,
     })
 
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, get_object_or_404
-from .models import AppointmentRequest
+
+
+@login_required
+def confirm_service(request):
+    if request.method == "POST":
+        service_type = request.POST.get("service_type")
+        date_str = request.POST.get("date")
+
+        if not request.user.userprofile.is_client:
+            return redirect("client_dashboard")
+
+        try:
+            client = Client.objects.get(user=request.user)
+            date = datetime.strptime(date_str, "%Y-%m-%d").date()
+
+            if service_type == "overnight":
+                start_time = datetime.combine(date, datetime.min.time()).replace(hour=20)
+                end_time = start_time + timedelta(hours=12)
+                time_slot = "8PM–8AM"
+            else:
+                # If other services use this later
+                time_slot = None
+                start_time = date
+
+            AppointmentRequest.objects.create(
+                client=client,
+                service_type=service_type,
+                date=start_time,
+                time_slot=time_slot,
+            )
+
+            messages.success(request, f"{service_type.title()} scheduled for {date.strftime('%b %d')}!")
+            return redirect("client_dashboard")
+
+        except Exception as e:
+            messages.error(request, f"Error scheduling appointment: {e}")
+            return redirect("select_service")
+
 
 @login_required
 def decline_appointment(request, appointment_id):

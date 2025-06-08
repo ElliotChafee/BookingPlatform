@@ -75,6 +75,19 @@ class PostForm(forms.ModelForm):
         model = Post
         fields = ['title', 'body', 'image']
 
+from django import forms
+from .models import Client, ClientAlert
+
+class ClientAlertForm(forms.ModelForm):
+    class Meta:
+        model = ClientAlert
+        fields = ['title', 'message']
+        widgets = {
+            'message': forms.Textarea(attrs={'rows': 4}),
+        }
+
+
+
 # -------------------------------
 # Blog Comment Form
 # -------------------------------

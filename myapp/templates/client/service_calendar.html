@@ -16,9 +16,19 @@
       {% endfor %}
 
       {% for day in days %}
-        <a href="{% url 'schedule_time_slots' service_type day|date:'Y-m-d' %}" class="calendar-day">
-          {{ day.day }}
-        </a>
+        {% if service_type == "overnight" %}
+  <form method="POST" action="{% url 'confirm_service' %}" class="calendar-day-form">
+    {% csrf_token %}
+    <input type="hidden" name="service_type" value="{{ service_type }}">
+    <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+    <button type="submit" class="calendar-day-button">{{ day.day }}</button>
+  </form>
+{% else %}
+  <a href="{% url 'schedule_time_slots' service_type day|date:'Y-m-d' %}" class="calendar-day">
+    {{ day.day }}
+  </a>
+{% endif %}
+
       {% endfor %}
     </div>
   </div>
@@ -59,5 +69,26 @@
   border: none;
   background: none;
 }
+
+.calendar-day-form {
+  margin: 0;
+}
+
+.calendar-day-button {
+  width: 100%;
+  height: 100%;
+  background: white;
+  border: none;
+  font-size: 1rem;
+  padding: 20px 0;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.2s;
+}
+
+.calendar-day-button:hover {
+  background-color: #f0f0f5;
+}
+
 </style>
 {% endblock %}

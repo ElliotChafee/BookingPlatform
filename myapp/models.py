@@ -172,12 +172,18 @@ class WalkAppointment(models.Model):
     time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def get_appointment_type(self):
+        return "Walk"
+
 class GroomingAppointment(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
     dog_name = models.CharField(max_length=100)
     date = models.DateField()
     time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def get_appointment_type(self):
+        return "Grooming"
 
 class BoardingAppointment(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
@@ -186,12 +192,18 @@ class BoardingAppointment(models.Model):
     time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def get_appointment_type(self):
+        return "Boarding"
+
 class MiscAppointment(models.Model):
     client = models.ForeignKey(Client, on_delete=models.CASCADE)
     dog_name = models.CharField(max_length=100)
     date = models.DateField()
     time_slot = models.CharField(max_length=10, choices=WeeklyAssignment.TIME_SLOT_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def get_appointment_type(self):
+        return "Misc"
 
 class AppointmentRequest(models.Model):
         SERVICE_TYPES = [
@@ -212,3 +224,34 @@ class AppointmentRequest(models.Model):
         def __str__(self):
             return f"{self.client.dog_name} | {self.service_type.title()} on {self.date} at {self.time_slot}"
 
+
+
+
+
+class ClientAlert(models.Model):
+    message = models.TextField()
+    title = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.message[:50]
+
+
+
+
+class PendingDog(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('denied', 'Denied'),
+    ]
+
+    owner = models.ForeignKey(User, on_delete=models.CASCADE)
+    dog_name = models.CharField(max_length=200)
+    time_window = models.CharField(max_length=20)
+    walk_length = models.DurationField()
+    instructions = models.TextField(blank=True, null=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+
+    def __str__(self):
+        return f"{self.dog_name} ({self.status})"

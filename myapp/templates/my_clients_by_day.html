@@ -16,25 +16,23 @@
       <ul class="client-list">
       {% for assignment in assignments %}
   <li class="client-item position-relative">
-    <!-- Three-dot dropdown -->
-    <div class="dropdown-container">
-      <button class="dropdown-button" type="button" onclick="toggleDropdown(this)">⋮</button>
-      <div class="dropdown-menu">
-        <form method="post" action="{% url 'reassign_dog' %}">
-          {% csrf_token %}
-          <input type="hidden" name="dog_id" value="{{ assignment.client.id }}">
-          <label for="new_worker">Give to:</label>
-          <select name="new_worker_id" required>
-            {% for worker in workers %}
-              {% if worker.id != current_worker_id %}
-                <option value="{{ worker.id }}">{{ worker.username }}</option>
-              {% endif %}
-            {% endfor %}
-          </select>
-          <button type="submit" class="dropdown-submit">Confirm</button>
-        </form>
-      </div>
-    </div>
+<!-- Three-dot dropdown -->
+<div class="dropdown-container">
+  <button class="dropdown-button" type="button" onclick="toggleDropdown(this)">⋮</button>
+  <div class="dropdown-menu">
+    <label for="new_worker">Give to:</label>
+<select onchange="reassignDog(this)" data-dog-id="{{ assignment.client.id }}" data-day="{{ day_of_week }}">
+      <option value="">Select a worker</option>
+      {% for worker in workers %}
+        {% if worker.id != current_worker_id %}
+          <option value="{{ worker.id }}">{{ worker.username }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+    <p class="reassign-status" style="display:none; color:#4b925f; font-size:0.9rem;">✔️ Reassigned!</p>
+  </div>
+</div>
+
 
     <!-- Existing dog info block -->
     <label class="dog-label">
@@ -69,6 +67,60 @@
 </div>
 
 <script>
+
+function getCSRFToken() {
+  let cookieValue = null;
+  const name = 'csrftoken';
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.startsWith(name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+
+function reassignDog(selectElement) {
+  const newWorkerId = selectElement.value;
+  const dogId = selectElement.dataset.dogId;
+  const dayOfWeek = selectElement.dataset.day;
+
+  if (!newWorkerId) return;
+
+  fetch("{% url 'reassign_dog' %}", {
+    method: "POST",
+    headers: {
+      "X-CSRFToken": getCSRFToken(),
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      dog_id: dogId,
+      new_worker_id: newWorkerId,
+      day_of_week: dayOfWeek
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.status === "ok") {
+      const dogCard = selectElement.closest("li.client-item");
+      dogCard.style.opacity = 0.4;
+      selectElement.style.display = "none";
+      dogCard.querySelector('.reassign-status').style.display = "block";
+      setTimeout(() => dogCard.remove(), 1200);
+    } else {
+      alert("Reassignment failed: " + data.error);
+    }
+  })
+  .catch(() => alert("Reassignment failed - network error."));
+}
+
+
+
 function openMileageModal() {
   document.getElementById('mileageModal').style.display = 'block';
 }

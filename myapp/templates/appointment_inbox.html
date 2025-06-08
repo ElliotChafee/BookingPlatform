@@ -30,15 +30,16 @@
   {% endif %}
 </div>
 
-<!-- ✅ Confirmation Modal -->
+
 <div id="confirmationModal" class="modal-overlay" style="display: none;">
   <div class="modal-content">
     <p id="confirmationText"></p>
-    <form id="confirmForm" method="POST" action="">
-      {% csrf_token %}
-      <button type="submit" class="basic-button">Yes, Confirm</button>
-      <button type="button" class="basic-button danger" onclick="closeConfirmModal()">Cancel</button>
-    </form>
+<form id="confirmForm" method="POST" action="">
+  {% csrf_token %}
+  <input type="hidden" name="action" id="hiddenActionField" value="">
+  <button type="submit" class="basic-button">Yes, Confirm</button>
+  <button type="button" class="basic-button danger" onclick="closeConfirmModal()">Cancel</button>
+</form>
   </div>
 </div>
 
@@ -89,13 +90,27 @@ function showConfirmModal(apptId, action) {
   document.getElementById("confirmationText").innerText =
     `Are you sure you want to ${actionText} this appointment?`;
 
+  // Set form action URL
   const form = document.getElementById("confirmForm");
-  form.action = action === 'approve'
-    ? `/admin-panel/appointment/${apptId}/action/?approve=true`
-    : `/admin-panel/appointment/${apptId}/action/?approve=false`;
+  form.action = `/admin-panel/appointment/${apptId}/action/`;
 
+  // Always remove existing input if present
+  const existing = document.getElementById("actionInput");
+  if (existing) existing.remove();
+
+  // Create new hidden input with the action value
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "action";
+  input.value = action;
+  input.id = "actionInput";
+  form.appendChild(input);
+
+  // Show modal
   document.getElementById("confirmationModal").style.display = "flex";
 }
+
+
 
 function closeConfirmModal() {
   document.getElementById("confirmationModal").style.display = "none";

@@ -5,30 +5,37 @@
 <div class="clients-container">
   <h1 class="clients-title">Please Select a Service:</h1>
 
-  <form method="POST" class="service-form">
-    {% csrf_token %}
-    <div class="form-group">
-      <label for="other_service" class="form-label">Select a Service</label>
-      <select name="other_service" id="other_service" class="form-control basic-select" required>
-        <option value="">-- Please choose an option --</option>
-        <option value="Taxi">Taxi</option>
-        <option value="Overnight">Overnight</option>
-        <option value="Field Trip">Field Trip</option>
-        <option value="Yard Cleanup">Yard Cleanup</option>
-      </select>
-    </div>
-    <button type="submit" class="btn btn-primary submit-btn mt-3">Continue</button>
-  </form>
+  <div class="service-options">
+
+    <!-- Taxi -->
+    <form method="POST" action="{% url 'choose_other_service' %}">
+      {% csrf_token %}
+      <input type="hidden" name="other_service" value="Taxi">
+      <button type="submit" class="service-card-button">🚖 Taxi</button>
+    </form>
+
+    <!-- Overnight (redirects to new overnight form page) -->
+    <a href="{% url 'overnight_booking' %}" class="service-card-button">🌙 Overnight</a>
+
+    <!-- Field Trip -->
+    <form method="POST" action="{% url 'choose_other_service' %}">
+      {% csrf_token %}
+      <input type="hidden" name="other_service" value="Field Trip">
+      <button type="submit" class="service-card-button">🏞️ Field Trip</button>
+    </form>
+
+    <!-- Yard Cleanup -->
+    <form method="POST" action="{% url 'choose_other_service' %}">
+      {% csrf_token %}
+      <input type="hidden" name="other_service" value="Yard Cleanup">
+      <button type="submit" class="service-card-button">🧹 Yard Cleanup</button>
+    </form>
+
+  </div>
 </div>
 
 <style>
 .clients-container {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 30px 20px;
-  background-color: white;
-  border-radius: 12px;
-  box-shadow: 0px 2px 10px rgba(0,0,0,0.1);
   text-align: center;
   margin-top: 40px;
 }
@@ -39,52 +46,38 @@
   margin-bottom: 20px;
 }
 
-.service-form .form-group {
-  margin-bottom: 20px;
-  text-align: left;
+.service-options {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap;
+  margin-top: 30px;
 }
 
-.service-form .form-label {
-  font-weight: 600;
-  display: block;
-  margin-bottom: 8px;
+form {
+  margin: 0;
 }
 
-.basic-select {
-  width: 100%;
-  padding: 10px;
-  font-size: 1rem;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-}
-
-.submit-btn {
-  font-size: 1.1rem;
-  padding: 10px 24px;
+.service-card-button {
+  background-color: white;
   border-radius: 8px;
-  background-color: #4b5592;
+  box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+  text-align: center;
+  width: 200px;
+  padding: 30px 20px;
+  text-decoration: none;
+  color: black;
+  font-size: 1.2rem;
+  font-weight: bold;
+  transition: transform 0.2s ease;
   border: none;
-  color: white;
-  font-weight: 600;
+  cursor: pointer;
+  display: inline-block;
 }
 
-.submit-btn:hover {
-  background-color: #3a4479;
-}
-
-@media (max-width: 600px) {
-  .clients-container {
-    margin: 20px 10px;
-    padding: 20px 15px;
-  }
-
-  .clients-title {
-    font-size: 1.5rem;
-  }
-
-  .submit-btn {
-    width: 100%;
-  }
+.service-card-button:hover {
+  transform: translateY(-5px);
+  background-color: #f1f1f1;
 }
 </style>
 {% endblock %}

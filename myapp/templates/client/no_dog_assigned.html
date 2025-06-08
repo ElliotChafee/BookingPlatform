@@ -1,0 +1,37 @@
+{% extends "client/client_base.html" %}
+{% block title %}Add Your Dog{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">🐾 Let’s Get Your Dog Set Up! 🐾</h1>
+  <p>It looks like you haven’t submitted your dog’s info yet.</p>
+  <p>To book walks, grooming, or other services, please upload your completed dog info form first.</p>
+
+  <a href="{% url 'upload-dog-form' %}" class="basic-button" style="margin-top: 20px;">
+    Upload Dog Info Form
+  </a>
+</div>
+
+<style>
+.clients-container {
+  max-width: 600px;
+  margin: 50px auto;
+  text-align: center;
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.basic-button {
+  padding: 10px 20px;
+  background-color: #4b5592;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+  display: inline-block;
+}
+.basic-button:hover {
+  background-color: #3a4378;
+}
+</style>
+{% endblock %}

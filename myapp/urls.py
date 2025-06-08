@@ -77,14 +77,19 @@ urlpatterns = [
     path('post/<int:post_id>/delete/', delete_post, name='delete_post'),
     path('create-post/', create_post, name='create_post'),
     path('add-comment/<int:post_id>/', add_comment, name='add_comment'),
+    path("send-alert/", send_alert, name="send_alert"),
+    path("send-alert/", send_alert, name="send_alert"),
+
+
 
     # Client: Dog Info & Forms
     path('client/my-dog/', my_dog, name='my-dog'),
     path('client/my-dog/edit/', edit_dog_info, name='edit_dog_info'),
     path('client/upload-dog-form/', upload_dog_form, name='upload-dog-form'),
     path('select-service/', select_service, name='select_service'),
+    path("book/overnight/", overnight_booking_view, name="overnight_booking"),
+    path('confirm/', confirm_service, name='confirm_service'),
     path('client/schedule/<str:service_type>/', service_calendar, name='service_calendar'),
-    path('client/submit-dog/', submit_dog, name='submit-dog'),
     path('client/schedule/', client_schedule, name='client_schedule'),
     path('client/schedule-calendar/', client_schedule_calendar, name='client_schedule_calendar'),
     path('client/schedule/<str:service_type>/<str:date>/', schedule_time_slots, name='schedule_time_slots'),

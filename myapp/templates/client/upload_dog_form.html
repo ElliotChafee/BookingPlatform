@@ -1,5 +1,9 @@
 {% extends "client/client_base.html" %}
+{% load static %}
 {% block title %}Upload Dog Info Form{% endblock %}
+
+{% block messages %}{% endblock %}  {# ← Suppress global message block #}
+
 
 {% block content %}
 <div class="form-container">
@@ -8,18 +12,10 @@
     Please download, complete, and upload the official dog walking contract below.
   </p>
   <p>
-    <a href="/static/Dog Walking Contract-2.doc" class="basic-button" download>
+    <a href="{% static 'forms/dog_walking_contract.doc' %}" class="basic-button" download>
       ⬇ Download Blank Form
     </a>
   </p>
-
-  {% if messages %}
-    <ul class="error-messages">
-      {% for message in messages %}
-        <li>{{ message }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
 
   <form method="post" enctype="multipart/form-data" class="client-form" style="margin-top: 20px;">
     {% csrf_token %}
@@ -48,14 +44,6 @@
 .form-title {
   font-size: 1.8em;
   margin-bottom: 10px;
-}
-
-.error-messages {
-  list-style-type: disc;
-  padding-left: 20px;
-  color: darkred;
-  margin-bottom: 20px;
-  text-align: left;
 }
 
 .client-form input[type="file"] {
