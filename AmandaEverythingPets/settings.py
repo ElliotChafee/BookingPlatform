@@ -50,8 +50,6 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "aepwebapp.onrender.com",
-    "EDGEInsights.org",
-    "www.EDGEInsights.org",
 ]
 
 if not DEBUG:
@@ -92,7 +90,11 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
+
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+
 
 ROOT_URLCONF = 'AmandaEverythingPets.urls'
 
