@@ -15,8 +15,9 @@ import os
 from django.urls import reverse_lazy
 
 
-GOOGLE_DRIVE_API_KEY = "AIzaSyC8v7lNyE7ahBg3ULl_PTG6yiJ3FmechFc"
-GOOGLE_MAPS_API_KEY = "AIzaSyAH3weJ949VFd6Tjqhv2YSRaOQfHHNKZQY"
+GOOGLE_DRIVE_API_KEY = os.environ.get("GOOGLE_DRIVE_API_KEY", "")
+GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+
 
 
 # Define BASE_DIR
@@ -42,16 +43,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-b5sjo(w)_i^^*rts=&kczv6-likzy&&+ij40(0nxm(-fr8a$x_'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'insecure-dev-key')  # Fallback for local dev
+DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = [
-    "127.0.0.1",  #
+    "127.0.0.1",
     "localhost",
+    "aepwebapp.onrender.com",
+    "EDGEInsights.org",
+    "www.EDGEInsights.org",
 ]
+
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 LOGIN_REDIRECT_URL = reverse_lazy('worker:home')
 LOGOUT_REDIRECT_URL = reverse_lazy('login')
