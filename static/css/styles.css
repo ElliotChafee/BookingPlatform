@@ -16,3 +16,11 @@
 .basic-button:hover {
   background-color: #3f4981;
 }
+
+.section-separator {
+  width: 100%;
+  max-width: 600px;
+  border: none;
+  border-top: 2px solid #ccc;
+  margin: 20px auto;
+}

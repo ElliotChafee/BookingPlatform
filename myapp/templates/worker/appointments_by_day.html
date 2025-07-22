@@ -1,0 +1,144 @@
+{% extends "worker/base.html" %}
+{% block title %}Appointments on {{ day|date:"F j, Y" }}{% endblock %}
+
+{% block content %}
+<div class="invoice-summary-container">
+  <div class="invoice-header">
+    <h1>Appointments for {{ day|date:"l, F j, Y" }}</h1>
+  </div>
+
+  <div class="service-day-block">
+    {% if appointments %}
+      <div class="invoice-table-block">
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Dog</th>
+              <th>Time</th>
+              <th>Worker</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in appointments %}
+              <tr>
+                <td>{{ appt.service_name }}</td>
+                <td>
+                  {% if appt.dog_name %}
+                    {{ appt.dog_name }}
+                  {% elif appt.client.dog_name %}
+                    {{ appt.client.dog_name }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if appt.time_slot %}
+{{ appt.time_slot }}
+                  {% elif appt.time %}
+                    {{ appt.time|time:"g:i A" }}
+                  {% elif appt.start_date and appt.end_date %}
+                    {{ appt.start_date|date:"M j" }} – {{ appt.end_date|date:"M j" }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if appt.worker %}
+                    {{ appt.worker.get_full_name|default:appt.worker.username }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if appt.approved %}
+                    <span class="status approved">Approved</span>
+                  {% else %}
+                    <span class="status pending">Pending</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="no-services">No appointments scheduled for this day.</p>
+    {% endif %}
+  </div>
+
+  <div class="text-center mt-4">
+    <a href="{% url 'worker:admin_appointment_calendar' %}" class="basic-button">← Back to Calendar</a>
+  </div>
+</div>
+
+<style>
+.invoice-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.service-day-block {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 20px;
+  margin: 0 auto 40px;
+  max-width: 1000px;
+}
+
+.invoice-table-block {
+  overflow-x: auto;
+}
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #ccc;
+  text-align: center;
+}
+
+.invoice-table th {
+  background-color: #4b5592;
+  color: white;
+  font-weight: 600;
+}
+
+.no-services {
+  text-align: center;
+  color: gray;
+  font-style: italic;
+  margin: 20px 0;
+}
+
+.status.approved {
+  background-color: #d4edda;
+  color: #155724;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.status.pending {
+  background-color: #fff3cd;
+  color: #856404;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .invoice-table th, .invoice-table td {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+</style>
+{% endblock %}

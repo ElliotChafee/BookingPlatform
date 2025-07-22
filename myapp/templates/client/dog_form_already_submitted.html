@@ -1,0 +1,12 @@
+{% extends "client/client_base.html" %}
+{% block content %}
+<div class="dashboard-container fade-in-top">
+  <div class="card warning-box pop-in">
+    <h2>Thanks for submitting your dog info!</h2>
+    <p>We're currently reviewing it. Once approved, you'll be able to start booking services.</p>
+    <p><strong>Submitted:</strong> {{ form.submitted_at|date:"F j, Y, g:i A" }}</p>
+    <p>If you need to make changes, please contact us directly.</p>
+    <a href="{% url 'client:client_dashboard' %}" class="basic-button">Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

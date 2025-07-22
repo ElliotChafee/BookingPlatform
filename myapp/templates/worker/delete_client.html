@@ -1,0 +1,66 @@
+{% extends "worker/base.html" %}
+
+{% block title %}
+  Delete Client
+{% endblock %}
+
+{% block content %}
+  <div class="confirm-delete-container">
+    <h2>Are you sure you want to delete {{ client.name }}?</h2>
+    <p>This action cannot be undone.</p>
+
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="delete-button">Yes, Delete</button>
+    </form>
+
+    <a href="{% url 'worker:client_detail' client.id %}" class="cancel-button">Cancel</a>
+  </div>
+
+  <style>
+    .confirm-delete-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 400px;
+      margin: 0 auto;
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .delete-button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background-color: red;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: background-color 0.3s ease-in-out;
+    }
+
+    .delete-button:hover {
+      background-color: darkred;
+    }
+
+    .cancel-button {
+      margin-top: 10px;
+      display: inline-block;
+      background-color: #4b5592;
+      color: white;
+      padding: 10px 15px;
+      text-decoration: none;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    .cancel-button:hover {
+      background-color: #3a4378;
+    }
+  </style>
+{% endblock %}

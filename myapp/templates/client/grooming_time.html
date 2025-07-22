@@ -1,0 +1,217 @@
+{% extends "client/client_base.html" %}
+{% block title %}Select Grooming Time{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">Schedule Grooming on {{ date }}</h1>
+  <p class="walk-context">
+    Please Choose a Time between <strong>10:00 AM</strong> and <strong>2:30 PM</strong>
+  </p>
+
+
+  <div class="button-container">
+  <label for="confirmedSlot"></label>
+  <input type="time" id="confirmedSlot" name="confirmed_slot"
+         min="10:00" max="14:30"
+         class="basic-button time-input" required>
+</div>
+
+  <div class="button-container">
+<label for="groomingService" class="grooming-label">Service Type:</label>
+<select id="groomingService" name="grooming_service" class="basic-button" required>
+  <option value="">-- Please Select --</option>
+  <option value="bath">Bath & Blowdry</option>
+  <option value="haircut">Haircut</option>
+  <option value="both">Bath & Blowdry + Haircut</option>
+</select>
+</div>
+
+
+
+    <div class="button-container">
+  <label for="dogSize">Dog Size:</label>
+  <select id="dogSize" name="dog_size" class="basic-button">
+    <option value="">-- Please Select --</option>
+    <option value="Under 15 lbs">Under 15 lbs</option>
+    <option value="16-30 lbs">16-30 lbs</option>
+    <option value="30-50 lbs">30-50 lbs</option>
+    <option value="50-60 lbs">50-60 lbs</option>
+    <option value="70-90 lbs">70-90 lbs</option>
+    <option value="100+ lbs">100+ lbs</option>
+  </select>
+
+ <div style="margin-top: 15px;">
+  <input type="checkbox" id="isDoodle" name="is_doodle">
+  <label for="isDoodle">Is your dog a poodle mix (Doodle)?</label>
+</div>
+<div id="errorMessage" class="error-alert" style="display: none;"></div>
+     <button class="basic-button" onclick="openConfirmModal()">Continue</button>
+</div>
+
+
+</div>
+
+<!-- Modal -->
+<div id="confirmationModal" class="modal-overlay" style="display: none;" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <p id="modalText"></p>
+    <button class="basic-button" onclick="submitGrooming()">Yes, Confirm</button>
+  </div>
+</div>
+
+<style>
+.clients-title {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: bold;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+.walk-context {
+  text-align: center;
+  font-size: 1.1rem;
+  margin-bottom: 24px;
+  color: #555;
+}
+
+.button-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 0 15px;
+}
+
+.basic-button {
+  padding: 14px 24px;
+  background-color: white;
+  color: #4b5592;
+  border: 2px solid #4b5592;
+  border-radius: 10px;
+  font-size: 1.05rem;
+  width: 100%;
+  max-width: 280px;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  cursor: pointer;
+}
+
+.basic-button:hover {
+  background-color: #eaeaea;
+  color: #3f4981;
+  transform: translateY(-2px);
+}
+
+.time-input {
+  cursor: pointer;
+  text-align: center;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  background: white;
+  padding: 25px 20px;
+  border-radius: 14px;
+  width: 90%;
+  max-width: 360px;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content p {
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.modal-time {
+  white-space: nowrap;
+  font-weight: 600;
+}
+</style>
+
+<script>
+let groomingData = {};
+
+function openConfirmModal() {
+  const size = document.getElementById("dogSize").value;
+  const isDoodle = document.getElementById("isDoodle").checked;
+  const time = document.getElementById("confirmedSlot").value;
+  const serviceChoice = document.getElementById("groomingService").value;
+  const errorBox = document.getElementById("errorMessage");
+
+  // Clear previous error
+  errorBox.style.display = "none";
+  errorBox.innerText = "";
+
+  if (!size || !time || !serviceChoice) {
+    errorBox.innerText = "Please select a dog size, time, and service type.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  if (time < "10:00" || time > "14:30") {
+    errorBox.innerText = "Grooming is only available from 10:00 AM to 2:30 PM, Please choose a time within this range.";
+    errorBox.style.display = "block";
+    return;
+  }
+
+  groomingData = { size, isDoodle, time, serviceChoice };
+
+  let servicesText = "";
+  if (serviceChoice === "bath") servicesText = "Bath & Blowdry";
+  else if (serviceChoice === "haircut") servicesText = "Haircut";
+  else if (serviceChoice === "both") servicesText = "Bath & Blowdry + Haircut";
+
+  document.getElementById("modalText").innerHTML =
+    `Confirm grooming appointment on <strong>{{ date }}</strong> at <span class="modal-time">${time}</span> for: <strong>${servicesText}</strong>?`;
+
+  document.getElementById("confirmationModal").style.display = "flex";
+}
+
+function closeModal(event) {
+  document.getElementById("confirmationModal").style.display = "none";
+}
+
+function submitGrooming() {
+  const { size, isDoodle, time, serviceChoice } = groomingData;
+
+  // Convert dropdown value into booleans for backend
+  const bathBlowdry = serviceChoice === "bath" || serviceChoice === "both";
+  const haircut = serviceChoice === "haircut" || serviceChoice === "both";
+
+  fetch("{% url 'client:schedule_grooming_time' date %}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "X-CSRFToken": "{{ csrf_token }}"
+    },
+    body: new URLSearchParams({
+      confirmed_slot: time,
+      dog_size: size,
+      is_doodle: isDoodle ? "true" : "false",
+      bath_blowdry: bathBlowdry ? "true" : "false",
+      haircut: haircut ? "true" : "false"
+    })
+  }).then(() => {
+    window.location.href = "{% url 'client:client_dashboard' %}";
+  });
+}
+</script>
+
+
+{% endblock %}

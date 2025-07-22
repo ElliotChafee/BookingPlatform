@@ -1,0 +1,22 @@
+{% extends "worker/base.html" %}
+
+{% block title %}
+  Optimized Client Route
+{% endblock %}
+
+{% block content %}
+  <h1>Optimized Client Visit Order</h1>
+
+  {% if error %}
+    <p>{{ error }}</p>
+  {% else %}
+    <ul>
+      {% for client in clients %}
+        <li>{{ client.name }} - {{ client.address }} ({{ client.latitude }}, {{ client.longitude }})</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <br>
+  <a href="{% url 'worker:weekly_calendar' %}">Back to Calendar</a>
+{% endblock %}

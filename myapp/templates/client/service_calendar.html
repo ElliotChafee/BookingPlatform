@@ -3,7 +3,7 @@
 
 {% block content %}
 <div class="clients-container">
-  <h1 class="clients-title">{{ month_name }} {{ year }} — Schedule a {{ service_type|title }}</h1>
+  <h1 class="clients-title text-center">Schedule {{ service_type|title }} — {{ month_name }} {{ year }}</h1>
 
   <div class="calendar-wrapper">
     <div class="calendar-header">
@@ -11,36 +11,56 @@
     </div>
 
     <div class="calendar-grid">
-      {% for empty in first_day_of_month %}
+      {% for empty in blank_days %}
         <div class="calendar-day empty"></div>
       {% endfor %}
 
-      {% for day in days %}
-        {% if service_type == "overnight" %}
-  <form method="POST" action="{% url 'confirm_service' %}" class="calendar-day-form">
-    {% csrf_token %}
-    <input type="hidden" name="service_type" value="{{ service_type }}">
-    <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
-    <button type="submit" class="calendar-day-button">{{ day.day }}</button>
-  </form>
-{% else %}
-  <a href="{% url 'schedule_time_slots' service_type day|date:'Y-m-d' %}" class="calendar-day">
-    {{ day.day }}
-  </a>
-{% endif %}
-
+      {% for day in calendar_days %}
+        {% if day.enabled %}
+          {% if service_type == "overnight" %}
+            <form method="POST" action="{% url 'client:confirm_service' %}" class="calendar-day link calendar-day-form">
+              {% csrf_token %}
+              <input type="hidden" name="service_type" value="{{ service_type }}">
+              <input type="hidden" name="date" value="{{ day.date|date:'Y-m-d' }}">
+              <button type="submit" class="calendar-day-button"><strong>{{ day.date.day }}</strong></button>
+            </form>
+          {% else %}
+            <a href="{% url 'client:schedule_time_slots' service_type day.date|date:'Y-m-d' %}" class="calendar-day link">
+              <strong>{{ day.date.day }}</strong>
+            </a>
+          {% endif %}
+        {% else %}
+          <div class="calendar-day disabled">
+            <strong>{{ day.date.day }}</strong>
+          </div>
+        {% endif %}
       {% endfor %}
     </div>
   </div>
 </div>
 
 <style>
-.calendar-wrapper {
-  max-width: 800px;
-  margin: 30px auto;
+.clients-container {
+  max-width: 900px;
+  margin: 40px auto;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  padding: 30px;
 }
 
-.calendar-header, .calendar-grid {
+.clients-title {
+  font-size: 2rem;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.calendar-wrapper {
+  margin-top: 10px;
+}
+
+.calendar-header {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
@@ -52,43 +72,96 @@
   border-bottom: 2px solid #4b5592;
 }
 
-.calendar-grid .calendar-day {
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 1px;
+}
+
+.calendar-day {
+  min-height: 90px;
   border: 1px solid #ddd;
-  padding: 20px 0;
-  text-decoration: none;
-  color: black;
+  padding: 10px;
   background-color: white;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.calendar-day.link {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
   transition: background-color 0.2s;
 }
 
-.calendar-grid .calendar-day:hover {
+.calendar-day.link:hover {
   background-color: #f0f0f5;
 }
 
+.calendar-day.disabled {
+  background-color: #f3f3f3;
+  color: #aaa;
+  pointer-events: none;
+}
+
 .calendar-day.empty {
-  border: none;
   background: none;
+  border: none;
 }
 
 .calendar-day-form {
-  margin: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .calendar-day-button {
+  border: none;
+  background: none;
   width: 100%;
   height: 100%;
-  background: white;
-  border: none;
   font-size: 1rem;
-  padding: 20px 0;
-  cursor: pointer;
-  text-align: center;
-  transition: background-color 0.2s;
+  color: inherit;
+  padding: 10px;
+  text-align: left;
 }
 
 .calendar-day-button:hover {
   background-color: #f0f0f5;
 }
 
+@media (max-width: 700px) {
+  .calendar-header {
+    display: none;
+  }
+
+  .calendar-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+
+  .calendar-day {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+    border-radius: 8px;
+    min-width: 220px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    padding: 12px;
+    font-size: 1rem;
+    text-align: left;
+  }
+
+  .calendar-day strong {
+    font-size: 1.25rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+}
 </style>
 {% endblock %}

@@ -1,0 +1,163 @@
+{% extends "worker/base.html" %}
+
+{% block title %}Invoices{% endblock %}
+
+{% block content %}
+<div class="invoice-summary-container">
+  <h1 class="clients-title">Client Invoices</h1>
+
+<div class="invoice-table-block">
+
+  <div class="invoice-controls">
+    <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search by dog or owner name...">
+    <a href="{% url 'worker:send_all_invoices' %}" class="basic-button send-button"> Send Out Invoices</a>
+  </div>
+
+  <table class="invoice-table" id="invoiceTable">
+
+      <thead>
+        <tr>
+          <th>Dog Name</th>
+          <th>Owner Name</th>
+          <th>Total Owed</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+     <tbody>
+  {% for entry in invoice_totals %}
+  <tr>
+    <td>
+      {{ entry.client.dog_name|default:"Unnamed Dog" }}
+      {% if entry.has_blank_pricing %}
+        <span title="Missing Pricing" style="margin-left: 6px;">⚠️</span>
+      {% endif %}
+    </td>
+
+    <td>{{ entry.username|default:"Unknown Owner" }}</td>
+
+    <td>${{ entry.total }}</td>
+
+    <td><a href="{% url 'worker:client_invoice_detail' entry.client.id %}" class="detail-link">View</a></td>
+  </tr>
+  {% endfor %}
+</tbody>
+
+    </table>
+</div>
+
+  </div>
+</div>
+
+<style>
+.clients-title {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.invoice-table-block {
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow-x: auto;
+}
+
+.invoice-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  border: 2px solid #4b5592;
+  border-bottom: none;
+  padding: 10px 12px;
+  background-color: #f8f9ff;
+}
+
+.invoice-controls input {
+  padding: 10px 14px;
+  font-size: 16px;
+  width: 60%;
+  border-radius: 6px;
+  border: 1px solid #4b5592;
+  background-color: #ffffff;
+  color: #333;
+}
+
+.send-button {
+  white-space: nowrap;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+
+
+.search-box input {
+  padding: 10px 14px;
+  font-size: 16px;
+  width: 320px;
+  border-radius: 6px;
+  border: 2px solid #4b5592;
+  background-color: #f8f9ff;
+  color: #333;
+  box-shadow: 0 0 5px rgba(75, 85, 146, 0.2);
+  transition: border-color 0.3s;
+  text-align: center;
+}
+
+
+
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #ccc;
+  text-align: left;
+}
+
+.invoice-table th {
+  background-color: #4b5592;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.detail-link {
+  background-color: #4b5592;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+}
+
+.detail-link:hover {
+  background-color: #3a4378;
+    color: white;
+}
+</style>
+
+<script>
+function filterTable() {
+  const input = document.getElementById("searchInput");
+  const filter = input.value.toLowerCase();
+  const table = document.getElementById("invoiceTable");
+  const rows = table.getElementsByTagName("tr");
+
+  for (let i = 1; i < rows.length; i++) {
+    const dogName = rows[i].cells[0]?.textContent.toLowerCase() || "";
+    const ownerName = rows[i].cells[1]?.textContent.toLowerCase() || "";
+    if (dogName.includes(filter) || ownerName.includes(filter)) {
+      rows[i].style.display = "";
+    } else {
+      rows[i].style.display = "none";
+    }
+  }
+}
+</script>
+{% endblock %}

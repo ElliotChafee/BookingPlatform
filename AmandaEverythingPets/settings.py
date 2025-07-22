@@ -12,6 +12,11 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
+from django.urls import reverse_lazy
+
+
+GOOGLE_DRIVE_API_KEY = "AIzaSyC8v7lNyE7ahBg3ULl_PTG6yiJ3FmechFc"
+GOOGLE_MAPS_API_KEY = "AIzaSyAH3weJ949VFd6Tjqhv2YSRaOQfHHNKZQY"
 
 
 # Define BASE_DIR
@@ -44,13 +49,12 @@ SECRET_KEY = 'django-insecure-b5sjo(w)_i^^*rts=&kczv6-likzy&&+ij40(0nxm(-fr8a$x_
 DEBUG = True
 
 ALLOWED_HOSTS = [
-    "127.0.0.1",  # ✅ Keeps localhost for local development
+    "127.0.0.1",  #
     "localhost",
 ]
 
-
-LOGIN_REDIRECT_URL = '/home/'
-LOGOUT_REDIRECT_URL = '/login/'
+LOGIN_REDIRECT_URL = reverse_lazy('worker:home')
+LOGOUT_REDIRECT_URL = reverse_lazy('login')
 
 # Application definition
 

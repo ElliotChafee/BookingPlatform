@@ -1,0 +1,186 @@
+{% extends "worker/base.html" %}
+
+{% block title %}Appointment Requests{% endblock %}
+
+{% block content %}
+<div class="invoice-table-block">
+  <h1 class="clients-title">🐾 Appointment Requests 🐾</h1>
+
+  {% if appointments %}
+    <div class="request-list">
+      {% for appt in appointments %}
+        <div class="request-row">
+          <div class="request-info">
+            <span><strong>Dog:</strong> {{ appt.client.dog_name }}</span>
+            <span><strong>Client:</strong> {{ appt.client.name }} </span>
+            <span><strong>Service:</strong> {{ appt.service_type|title }}</span>
+            <span><strong>Date:</strong> {{ appt.date }}</span>
+            <span><strong>Time:</strong> {{ appt.time_slot }}</span>
+          </div>
+
+          <div class="action-buttons">
+            <button class="detail-link accept" onclick="showConfirmModal({{ appt.id }}, 'approve')">Accept</button>
+            <button class="detail-link decline" onclick="showConfirmModal({{ appt.id }}, 'decline')">Decline</button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-center mt-5">No pending appointment requests.</p>
+  {% endif %}
+</div>
+
+<div id="confirmationModal" class="modal-overlay" style="display: none;">
+  <div class="modal-content">
+    <p id="confirmationText"></p>
+    <form id="confirmForm" method="POST" action="">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="hiddenActionField" value="">
+      <button type="submit" class="basic-button">Yes, Confirm</button>
+      <button type="button" class="basic-button danger" onclick="closeConfirmModal()">Cancel</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.invoice-table-block {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.clients-title {
+  text-align: center;
+  margin-bottom: 25px;
+  font-size: 1.6em;
+  color: #4b5592;
+}
+
+.request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.request-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #fdfdfd;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  padding: 20px 26px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+  font-size: 16px;
+}
+
+.request-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  line-height: 1.6;
+}
+
+.detail-link {
+  background-color: #4b5592;
+  color: white;
+  padding: 10px 18px;
+  font-size: 15px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+
+.detail-link.accept {
+  background-color: #4c89af;
+}
+
+.detail-link.decline {
+  background-color: #85439e;
+}
+
+.detail-link:hover {
+  background-color: #3a4378;
+  color: white;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 300px;
+  text-align: center;
+}
+
+.basic-button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background-color: #4b5592;
+  color: white;
+  text-decoration: none;
+  text-align: center;
+  transition: 0.3s;
+  cursor: pointer;
+}
+
+.basic-button:hover {
+  background-color: #3a4378;
+}
+
+.basic-button.danger {
+  background-color: #aa3a3a;
+}
+</style>
+
+<script>
+function showConfirmModal(apptId, action) {
+  const actionText = action === 'approve' ? 'approve' : 'decline';
+  document.getElementById("confirmationText").innerText =
+    `Are you sure you want to ${actionText} this appointment?`;
+
+  const form = document.getElementById("confirmForm");
+  form.action = `/worker/admin-panel/appointment/${apptId}/action/`;
+
+  const existing = document.getElementById("actionInput");
+  if (existing) existing.remove();
+
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "action";
+  input.value = action;
+  input.id = "actionInput";
+  form.appendChild(input);
+
+  document.getElementById("confirmationModal").style.display = "flex";
+}
+
+function closeConfirmModal() {
+  document.getElementById("confirmationModal").style.display = "none";
+}
+</script>
+{% endblock %}

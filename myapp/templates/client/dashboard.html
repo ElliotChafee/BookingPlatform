@@ -11,9 +11,20 @@
   {% if is_warning_day %}
     <div id="late-warning" class="card warning-box pop-in">
       <span class="close-btn" onclick="closeWarning()">×</span>
-      ⚠️ Reminder: You have {{ countdown_days }} day{{ countdown_days|pluralize }} left to book for next week without a late fee.
+      ⚠️ Reminder: You have until Sunday 11:59PM to book for next week without a late fee.
     </div>
   {% endif %}
+
+{% if unpaid_invoice %}
+  <div class="card invoice-box pop-in">
+    <h2>Invoice Due</h2>
+    <p>Issued: {{ unpaid_invoice.created_at|date:"F j, Y" }}</p>
+    <p><strong>Amount Owed:</strong> ${{ unpaid_invoice.total_amount }}</p>
+    <a href="{% url 'client:client_view_detailed_invoice' %}" class="basic-button">View Invoice</a>
+  </div>
+{% endif %}
+
+
 
 
   <!-- Divider before Box C -->
@@ -31,65 +42,56 @@
     {% empty %}
       <p>No current alerts.</p>
     {% endfor %}
+
+
   </div>
 
 </div>
 
 <style>
-.client-calendar-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
-  overflow: hidden;
-  margin-top: 10px;
+.basic-button {
+  margin-top: 1px;
+  padding: 10px 15px;
+  background-color: #4b5592;
+  color: white !important;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.3s ease-in-out;
 }
 
-.client-calendar-table th,
-.client-calendar-table td {
-  border: 2px solid #ccc;
-  padding: 12px;
-  font-size: 0.95rem;
-  height: 80px;
-  vertical-align: top;
+.basic-button:hover {
+  background-color: #3f4981;
+}
+
+
+.invoice-box {
+  background-color: #f8f9ff;
+  border: 2px solid #4b5592;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 0 auto 25px;
+  max-width: 90%;
+  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.05);
   text-align: center;
 }
 
-.client-calendar-table th {
-  background-color: #4b5592;
-  color: white;
-  font-size: 1.1rem;
+.invoice-box h2 {
+  font-size: 1.4rem;
+  margin-bottom: 10px;
+  color: #4b5592;
 }
 
-.client-name {
-  font-weight: bold;
-  font-size: 0.95rem;
+.invoice-box p {
+  font-size: 1rem;
+  color: #333;
+  margin-bottom: 16px;
 }
 
-.no-clients {
-  font-size: 0.9rem;
-  color: gray;
-}
-
-.day-link {
-  color: white;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-.day-link:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 600px) {
-  .client-calendar-table th,
-  .client-calendar-table td {
-    font-size: 0.8rem;
-    height: 90px;
-    padding: 8px;
-  }
-}
 
 .dashboard-container {
   max-width: 500px;
@@ -121,35 +123,8 @@
   font-size: 18px;
 }
 
-.calendar-box h2,
-.alerts-box h2 {
-  margin-top: 0;
-  margin-bottom: 15px;
-}
 
 
-.calendar-day ul {
-  margin-top: 5px;
-  padding-left: 15px;
-  list-style: disc;
-  font-size: 0.95em;
-}
-
-
-.basic-button {
-  padding: 10px 20px;
-  background-color: #4b72c2;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  text-decoration: none;
-  display: inline-block;
-  transition: background-color 0.3s ease;
-}
-
-.basic-button:hover {
-  background-color: #3a5ba1;
-}
 
 .alert-post {
   border: 1px solid #eee;

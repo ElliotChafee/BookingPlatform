@@ -1,0 +1,134 @@
+{% extends "worker/base.html" %}
+{% load custom_tags %}
+
+{% block title %}{{ worker.get_full_name|default:worker.username }} – History{% endblock %}
+
+{% block content %}
+<div class="invoice-summary-container">
+  <div class="invoice-header">
+    <h1>{{ worker.get_full_name|default:worker.username }} — 2-Week Service History</h1>
+  </div>
+
+  {% for day in daily_appointments %}
+    <div class="service-day-block">
+      <h2 class="service-date">{{ day.date|date:"l, F jS" }}</h2>
+
+      {% if day.appointments %}
+        <div class="invoice-table-block">
+          <table class="invoice-table">
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Dog</th>
+                <th>Time</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in day.appointments %}
+                <tr>
+                  <td>{{ appt.get_appointment_type }}</td>
+<td>
+  {% if appt.dog_name %}
+    {{ appt.dog_name }}
+  {% elif appt.client.dog_name %}
+    {{ appt.client.dog_name }}
+  {% else %}
+    N/A
+  {% endif %}
+</td>
+                  <td>
+                    {% if appt.formatted_time_slot %}
+                      {{ appt.formatted_time_slot }}
+                    {% elif appt.time %}
+                      {{ appt.time|time:"g:i A" }}
+                    {% elif appt.start_date %}
+                      {{ appt.start_date|date:"M j" }} – {{ appt.end_date|date:"M j" }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if appt.walk_length %}
+                      {{ appt.walk_length|duration_minutes }}
+                    {% elif appt.duration_hours %}
+                      {{ appt.duration_hours }} Hour{% if appt.duration_hours > 1 %}s{% endif %}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="no-services">No services on this day.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<style>
+.invoice-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.service-day-block {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 20px;
+  margin: 30px auto;
+  max-width: 1000px;
+}
+
+.service-date {
+  text-align: center;
+  font-size: 1.4rem;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.invoice-table-block {
+  overflow-x: auto;
+}
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #ccc;
+  text-align: center;
+}
+
+.invoice-table th {
+  background-color: #4b5592;
+  color: white;
+  font-weight: 600;
+}
+
+.no-services {
+  text-align: center;
+  color: gray;
+  font-style: italic;
+  margin: 10px 0;
+}
+
+@media (max-width: 600px) {
+  .service-date {
+    font-size: 1.2rem;
+  }
+  .invoice-table th, .invoice-table td {
+    padding: 8px;
+    font-size: 13px;
+  }
+}
+</style>
+{% endblock %}

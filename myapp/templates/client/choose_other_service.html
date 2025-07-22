@@ -1,4 +1,6 @@
 {% extends "client/client_base.html" %}
+{{ form.assigned_users.label_tag }} {{ form.assigned_users }}
+
 {% block title %}Choose a Service{% endblock %}
 
 {% block content %}
@@ -8,24 +10,24 @@
   <div class="service-options">
 
     <!-- Taxi -->
-    <form method="POST" action="{% url 'choose_other_service' %}">
+    <form method="POST" action="{% url 'client:choose_other_service' %}">
       {% csrf_token %}
       <input type="hidden" name="other_service" value="Taxi">
       <button type="submit" class="service-card-button">🚖 Taxi</button>
     </form>
 
     <!-- Overnight (redirects to new overnight form page) -->
-    <a href="{% url 'overnight_booking' %}" class="service-card-button">🌙 Overnight</a>
+    <a href="{% url 'client:overnight_booking' %}" class="service-card-button">🌙 Overnight</a>
 
     <!-- Field Trip -->
-    <form method="POST" action="{% url 'choose_other_service' %}">
+    <form method="POST" action="{% url 'client:choose_other_service' %}">
       {% csrf_token %}
       <input type="hidden" name="other_service" value="Field Trip">
       <button type="submit" class="service-card-button">🏞️ Field Trip</button>
     </form>
 
     <!-- Yard Cleanup -->
-    <form method="POST" action="{% url 'choose_other_service' %}">
+    <form method="POST" action="{% url 'client:choose_other_service' %}">
       {% csrf_token %}
       <input type="hidden" name="other_service" value="Yard Cleanup">
       <button type="submit" class="service-card-button">🧹 Yard Cleanup</button>

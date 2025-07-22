@@ -1,0 +1,163 @@
+{% extends "client/client_base.html" %}
+{% block title %}Your Invoice{% endblock %}
+
+{% block content %}
+<div class="invoice-container fade-in-top">
+
+  <div class="invoice-header">
+    <h1>Invoice from Amanda’s Everything Pets</h1>
+    <p class="invoice-date">Issued on: {{ invoice.created_at|date:"F j, Y" }}</p>
+  </div>
+
+  <table class="invoice-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Service</th>
+        <th>Dog</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+  {% for item in line_items %}
+    <tr>
+      <td>{{ item.service_date|date:"M j, Y" }}</td>
+      <td>{{ item.description }}</td>
+      <td>{{ invoice.client.dog_name }}</td>
+      <td>${{ item.amount }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">No line items found.</td></tr>
+  {% endfor %}
+</tbody>
+
+  </table>
+
+  <div class="invoice-total">
+    <strong>Total Due:</strong> ${{ invoice.total_amount }}
+  </div>
+
+<hr class="invoice-divider">
+
+
+ <div class="payment-info">
+  <h2>Payment Options</h2>
+
+  <p><strong>Venmo:</strong> @Amanda-Spataro-1</p>
+  <p><strong>Zelle:</strong> 773-307-3938 </p>
+  <p><strong>Cash App:</strong> $amandawalks</p>
+  <p><strong>Apple Pay:</strong> 773-307-7938 </p>
+</div>
+
+
+
+
+</div>
+
+<style>
+
+.invoice-divider {
+  border: none;
+  border-top: 2px solid #ccc;
+  margin: 30px auto;
+  width: 80%;
+}
+
+
+.payment-info {
+  text-align: center;
+  margin-top: 30px;
+  font-size: 1rem;
+}
+
+.payment-info h2 {
+  color: #515151;
+  margin-bottom: 15px;
+}
+
+
+
+
+.payment-method h3 {
+  margin-top: 0;
+  color: #515151;
+}
+
+
+
+.invoice-container {
+  max-width: 700px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 24px;
+  border-radius: 10px;
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.invoice-header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.invoice-header h1 {
+  margin-bottom: 8px;
+  font-size: 1.6rem;
+  color: #2e3d6c;
+}
+
+.invoice-date {
+  font-size: 0.95rem;
+  color: #555;
+}
+
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #ddd;
+  text-align: center;
+}
+
+.invoice-table th {
+  background-color: #4b5592;
+  color: white;
+}
+
+.invoice-total {
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+
+.payment-note {
+  color: #c62828;
+  text-align: right;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 600px) {
+  .invoice-container {
+    padding: 16px;
+  }
+
+  .invoice-table th, .invoice-table td {
+    font-size: 0.9rem;
+    padding: 8px;
+  }
+
+  .invoice-header h1 {
+    font-size: 1.3rem;
+  }
+}
+</style>
+
+
+{% endblock %}

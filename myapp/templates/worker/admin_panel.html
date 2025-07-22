@@ -1,0 +1,74 @@
+{% extends "worker/base.html" %}
+
+{% block title %}Admin Panel{% endblock %}
+
+{% block content %}
+<div class="clients-container">
+  <h1 class="clients-title">Admin Panel</h1>
+
+  <div class="service-button-container">
+    <a href="{% url 'worker:manage_workers' %}" class="service-button">Manage Workers</a>
+    <a href="{% url 'worker:manage_clients' %}" class="service-button">Manage Clients</a>
+    <a href="{% url 'worker:admin_history' %}" class="service-button">View Two Week History</a>
+    <a href="{% url 'worker:invoice_summary' %}" class="service-button">Invoices</a>
+    <a href="{% url 'worker:review-dog-forms' %}" class="service-button">Paperwork Submissions</a>
+    <a href="{% url 'worker:appointment_inbox' %}" class="service-button">Appointment Requests</a>
+      <a href="{% url 'worker:admin_appointment_calendar' %}" class="service-button">View Appointment Calendar</a>
+<div class="service-button-wrapper">
+  <a href="{% url 'worker:send_alert' %}" class="service-button">Send Alert</a>
+</div>  </div>
+</div>
+
+<style>
+.clients-title {
+  text-align: center;
+}
+
+.service-button-container {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 20px;
+  justify-content: center;
+  margin-top: 30px;
+  max-width: 700px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.service-button {
+  background-color: #ffffff;
+  color: #000000;
+    border: 2px solid #4b5592;
+  padding: 20px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  text-decoration: none;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 80px;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.service-button:hover {
+  transform: translateY(-5px);
+  background-color: #d1d4ed;
+  color: #000000;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .service-button-container {
+    grid-template-columns: 1fr;
+  }
+
+  .service-button-wrapper .service-button {
+    max-width: none;
+  }
+}
+
+</style>
+
+{% endblock %}

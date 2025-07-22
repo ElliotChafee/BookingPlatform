@@ -1,0 +1,140 @@
+{% extends "worker/base.html" %}
+{% load tz %}  {# Required for timezone formatting #}
+
+{% block title %}Dog Form Submissions{% endblock %}
+
+{% block content %}
+<div class="invoice-table-block">
+  <h1 class="clients-title">🐾Dog Form Submissions🐾</h1>
+
+  {% if forms %}
+    <table class="invoice-table">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Uploaded</th>
+<th class="actions-header">
+  <div class="actions-grid">
+    Actions
+  </div>
+</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for form in forms %}
+        <tr>
+          <td>{{ form.client.name }}</td>
+          <td>
+            {% timezone "America/Chicago" %}
+              {{ form.submitted_at|date:"M d, Y h:i A" }}
+            {% endtimezone %}
+          </td>
+         <td>
+  <div class="action-buttons">
+    <a href="{{ form.uploaded_file.url }}" class="detail-link" target="_blank">View</a>
+    <a href="{% url 'worker:approve_dog' form.id %}" class="detail-link" style="background-color: #4c89af;">Approve</a>
+    <a href="{% url 'worker:deny_dog' form.id %}" class="detail-link" style="background-color: #85439e;">Deny</a>
+  </div>
+</td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="error-message" style="text-align: center;">No pending dog forms right now.</p>
+  {% endif %}
+</div>
+
+<style>
+
+.actions-header {
+  padding: 0;
+  text-align: center;
+  width: 270px;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.actions-grid::before,
+.actions-grid::after {
+  content: "";
+}
+
+.actions-grid {
+  justify-items: center;
+}
+
+
+.invoice-table td:last-child {
+  text-align: center;
+}
+
+.action-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  justify-items: center;
+  gap: 10px;
+  width: 270px;
+  margin: 0 auto;
+}
+
+.invoice-table-block {
+  max-width: 1000px;
+  margin: 0 auto;
+  overflow-x: auto;
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.clients-title {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.6em;
+  color: #4b5592;
+}
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.invoice-table th,
+.invoice-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #ccc;
+  text-align: left;
+}
+
+.invoice-table th {
+  background-color: #4b5592;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.detail-link {
+  background-color: #4b5592;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: background-color 0.2s ease;
+  margin-right: 6px;
+  display: inline-block;
+}
+
+.detail-link:hover {
+  background-color: #3a4378;
+  color: white;
+}
+</style>
+{% endblock %}

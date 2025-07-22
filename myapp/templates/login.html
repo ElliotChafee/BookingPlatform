@@ -1,4 +1,6 @@
-{% extends "base.html" %}
+{% extends "worker/base.html" %}
+{% block show_navbar %}{% endblock %}
+
 
 {% block title %}Login{% endblock %}
 
@@ -6,7 +8,7 @@
   <div class="login-container fade-in-slide">
     <h2 class="login-title">🐾 Welcome Back!</h2>
 
-    <form method="post" class="login-form">
+<form method="post" action="{% url 'login' %}" class="login-form">
       {% csrf_token %}
 
       <div class="form-group">

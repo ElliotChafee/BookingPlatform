@@ -1,11 +1,13 @@
 {% extends "client/client_base.html" %}
 {% load custom_tags %}
 
+
 {% block title %}My Schedule - {{ month_name }} {{ year }}{% endblock %}
 
 {% block content %}
 <div class="clients-container">
   <h1 class="clients-title text-center">My Schedule — {{ month_name }} {{ year }}</h1>
+
 
   <div class="calendar-wrapper">
     <div class="calendar-header">
@@ -18,12 +20,29 @@
 
   {% for day in days %}
     <div class="calendar-day">
+
       <strong>{{ day.day }}</strong>
-      {% for appt in appt_by_day|get_item:day %}
-        <div class="{% if appt.approved %}approved{% else %}pending{% endif %}">
-          {{ appt.service_type|title }} ({{ appt.time_slot }})
-        </div>
-      {% endfor %}
+     {% for appt in appt_by_day|get_item:day %}
+    <div class="{% if appt.approved %}approved{% else %}pending{% endif %}">
+        {% if appt.service_type == "Boarding" %}
+            {{ appt.label }}
+        {% else %}
+            {{ appt.service_type|title }}
+            <span class="appt-time">
+                (
+                {% if appt.time_slot %}
+                    {{ appt.time_slot|display_appointment_time }}
+                {% elif appt.time %}
+                    {{ appt.time|time:"g:i A" }}
+                {% else %}
+                    —
+                {% endif %}
+                )
+            </span>
+        {% endif %}
+    </div>
+{% endfor %}
+
     </div>
   {% endfor %}
 </div>
@@ -46,26 +65,61 @@
 .calendar-wrapper {
   max-width: 900px;
   margin: 30px auto;
+  padding: 0 10px;
 }
 
-.approved {
+.calendar-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.calendar-header div {
+  font-weight: bold;
+  padding: 10px 0;
+  border-bottom: 2px solid #4b5592;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 1px;
+}
+
+.calendar-day {
+  min-height: 90px;
+  border: 1px solid #ddd;
+  padding: 5px;
+  background-color: white;
+  font-size: 0.9rem;
+}
+
+.calendar-day.empty {
+  background: none;
+  border: none;
+}
+
+.calendar-day .approved {
   background-color: #d4edda;
   color: #155724;
   padding: 2px 5px;
   border-radius: 4px;
   margin-top: 4px;
+  font-weight: bold;
 }
 
-.pending {
+.calendar-day .pending {
   background-color: #fff3cd;
   color: #856404;
   padding: 2px 5px;
   border-radius: 4px;
   margin-top: 4px;
+  font-style: italic;
 }
 
 .calendar-legend {
-  margin-top: 20px;
+  margin: 30px auto 0;
   padding: 10px;
   background: #f8f9fa;
   border-radius: 8px;
@@ -95,39 +149,46 @@
   background-color: #fff3cd;
 }
 
+/* Mobile responsiveness */
+@media (max-width: 700px) {
+  .calendar-header {
+    display: none;
+  }
 
-.calendar-header, .calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
+  .calendar-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding-bottom: 10px;
+  }
+
+  .calendar-day {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    min-width: 220px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    text-align: left;
+    padding: 10px;
+  }
+
+  .calendar-day strong {
+    font-size: 1.25rem;
+    display: block;
+    margin-bottom: 5px;
+  }
 }
 
-.calendar-header div {
-  font-weight: bold;
-  padding: 10px 0;
-  border-bottom: 2px solid #4b5592;
+.appt-time {
+  font-weight: normal;
+  color: #666;
+  font-size: 0.85rem;
+  display: inline-block;
+  margin-top: 2px;
 }
 
-.calendar-day {
-  min-height: 90px;
-  border: 1px solid #ddd;
-  padding: 5px;
-  background-color: white;
-}
-
-.calendar-day .approved {
-  color: green;
-  font-weight: bold;
-}
-
-.calendar-day .pending {
-  color: orange;
-  font-style: italic;
-}
-
-.calendar-day.empty {
-  background: none;
-  border: none;
-}
 </style>
+
 {% endblock %}

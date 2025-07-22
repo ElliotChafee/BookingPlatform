@@ -4,46 +4,95 @@
 {% block content %}
 <div class="clients-container">
   <h1 class="clients-title">Schedule a {{ service_type|title }} on {{ date }}</h1>
+  <p class="walk-context">
+    Please Choose a Time!
+  </p>
 
   <div class="button-container">
-    {% for slot in time_slots %}
-      <button class="basic-button" onclick="confirmSlot('{{ slot }}')">{{ slot }}</button>
-    {% endfor %}
+{% for slot in time_slots %}
+  <button class="basic-button" onclick="confirmSlot('{{ slot.value }}')">
+    {{ slot.label }}
+  </button>
+{% endfor %}
+
   </div>
 </div>
 
 <!-- Modal -->
-<div id="confirmationModal" style="display: none;" class="modal-overlay">
-  <div class="modal-content">
+<div id="confirmationModal" class="modal-overlay" style="display: none;" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
     <p id="modalText"></p>
-    <form method="POST" action="">
-      {% csrf_token %}
-      <input type="hidden" name="confirmed_slot" id="confirmedSlot">
-      <button type="submit" class="basic-button">Yes, Confirm</button>
-      <button type="button" class="basic-button" onclick="closeModal()">Cancel</button>
-    </form>
+<form method="POST" action="">
+  {% csrf_token %}
+  <input type="hidden" name="confirmed_slot" id="confirmedSlot">
+
+  {% if service_type == "walk" %}
+    <label for="walkLength">Walk Length:</label>
+    <select name="walk_length" id="walkLength" required>
+      <option value="">Select a walk length</option>
+      <option value="0:15:00">15 minutes</option>
+      <option value="0:20:00">20 minutes</option>
+      <option value="0:30:00">30 minutes</option>
+    </select>
+  {% endif %}
+
+  <button type="submit" class="basic-button">Yes, Confirm</button>
+</form>
+
   </div>
 </div>
 
+<!-- Toast -->
+<div id="toast" class="toast" style="display: none;">
+  ✅ Request submitted!
+</div>
+
 <style>
-.button-container {
+.clients-title {
   text-align: center;
-  margin-top: 30px;
+  font-size: 1.8rem;
+  font-weight: bold;
+  margin-bottom: 6px;
+  color: #333;
 }
+
+.walk-context {
+  text-align: center;
+  font-size: 1.1rem;
+  margin-bottom: 24px;
+  color: #555;
+}
+
+.button-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 0 15px;
+}
+
 .basic-button {
-  display: inline-block;
-  margin: 10px;
-  padding: 10px 20px;
+  padding: 14px 24px;
+  background-color: white;
+  color: #4b5592;
+  border: 2px solid #4b5592;
+  border-radius: 10px;
+  font-size: 1.05rem;
+  width: 100%;
+  max-width: 280px;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+.basic-button:hover {
   background-color: #4b5592;
   color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
+  transform: translateY(-2px);
 }
-.basic-button:hover {
-  text-decoration: underline;
-  color: white;
-}
+
 
 .modal-overlay {
   position: fixed;
@@ -58,23 +107,127 @@
 
 .modal-content {
   background: white;
-  padding: 20px;
-  border-radius: 10px;
-  width: 300px;
+  padding: 25px 20px;
+  border-radius: 14px;
+  width: 90%;
+  max-width: 360px;
   text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+}
+
+.modal-content p {
+  font-size: 1.1rem;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.modal-content select {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0 20px;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-family: inherit;
+}
+
+.modal-content label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+  color: #444;
+  text-align: left;
+}
+
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #4CAF50;
+  color: white;
+  padding: 14px 24px;
+  border-radius: 10px;
+  font-weight: bold;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  z-index: 3000;
+  animation: fadeInOut 2.5s ease forwards;
+}
+
+@keyframes fadeInOut {
+  0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+}
+
+/* Make sure everything looks good on smaller screens */
+@media (max-width: 500px) {
+  .clients-title {
+    font-size: 1.5rem;
+  }
+
+    .modal-time {
+  white-space: nowrap;
+  display: inline-block;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+.modal-time {
+  white-space: nowrap;
+  display: inline-block;
+  font-weight: 600;
+  margin-top: 5px;
+}
+
+
+  .basic-button {
+    font-size: 1rem;
+  }
+
+  .modal-content {
+    padding: 20px 15px;
+  }
 }
 </style>
 
+
 <script>
-function confirmSlot(slot) {
-  document.getElementById("modalText").innerText =
-    "Schedule a {{ service_type|title }} on {{ date }} during " + slot + "?";
-  document.getElementById("confirmedSlot").value = slot;
+function confirmSlot(slotValue) {
+  document.getElementById("confirmedSlot").value = slotValue;
+
+  // Find the clicked button with the matching value
+  const selectedButton = Array.from(document.querySelectorAll(".basic-button"))
+    .find(btn => btn.getAttribute("onclick")?.includes(slotValue));
+
+  if (selectedButton) {
+    const timeLabel = selectedButton.textContent.trim();
+
+    document.getElementById("modalText").innerHTML =
+      `Schedule a <strong>{{ service_type|title }}</strong> on <strong>{{ date }}</strong> <br><span class="modal-time">${timeLabel}</span>?`;
+  }
+
   document.getElementById("confirmationModal").style.display = "flex";
 }
 
-function closeModal() {
-  document.getElementById("confirmationModal").style.display = "none";
+
+// Close modal if overlay is clicked
+function closeModal(event) {
+  const modal = document.getElementById("confirmationModal");
+  modal.style.display = "none";
 }
+
+// Toast on successful booking (triggered manually or from redirect w/ ?success=1)
+document.addEventListener("DOMContentLoaded", function () {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("success") === "1") {
+    const toast = document.getElementById("toast");
+    toast.style.display = "block";
+    setTimeout(() => {
+      toast.style.display = "none";
+    }, 2500);
+  }
+});
 </script>
 {% endblock %}

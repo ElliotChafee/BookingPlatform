@@ -1,0 +1,193 @@
+{% extends "worker/base.html" %}
+
+{% block title %}
+  🐾 Add New Client 🐾
+{% endblock %}
+
+{% block content %}
+<div class="form-container">
+  <h1>🐾 Add New Dog 🐾</h1>
+
+  {% if form.errors %}
+  <ul class="error-messages">
+    {% for field in form %}
+      {% for error in field.errors %}
+        <li>{{ field.label }}: {{ error }}</li>
+      {% endfor %}
+    {% endfor %}
+    {% for error in form.non_field_errors %}
+      <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="client-form">
+  {% csrf_token %}
+
+  <div class="form-group">{{ form.owner_name.label_tag }} {{ form.owner_name }}</div>
+  <div class="form-group">{{ form.dog_name.label_tag }} {{ form.dog_name }}</div>
+  <div class="form-group">{{ form.name.label_tag }} {{ form.name }}</div> <!-- Show "Name" -->
+  <div class="form-group">{{ form.code_or_key.label_tag }} {{ form.code_or_key }}</div>
+  <div class="form-group">{{ form.category.label_tag }} {{ form.category }}</div> <!-- Show "Category" -->
+  <div class="form-group">{{ form.time_window.label_tag }} {{ form.time_window }}</div>
+  <div class="form-group">{{ form.walk_length.label_tag }} {{ form.walk_length }}</div>
+  <div class="form-group">{{ form.instructions.label_tag }} {{ form.instructions }}</div>
+  <div class="form-group">{{ form.profile_picture.label_tag }} {{ form.profile_picture }}</div>
+<div class="form-group">
+  {{ form.assigned_users.label_tag }}
+  <input type="text" id="userSearch" placeholder="Search users..." class="user-search-input">
+  {{ form.assigned_users }}
+</div>
+  <div class="form-group"> <label for="{{ form.num_dogs.id_for_label }}">How many dogs?</label> {{ form.num_dogs }}</div>
+<div class="form-group">
+  <label for="{{ form.address.id_for_label }}">Address:</label>
+  {{ form.address }}
+</div>
+
+
+  <div class="form-group">{{ form.google_doc_id.label_tag }} {{ form.google_doc_id }}</div> <!-- Show Google Doc ID -->
+
+  <div class="button-container">
+    <button type="submit" class="basic-button">Submit</button>
+  </div>
+</form>
+
+</div>
+
+
+    <script>
+document.addEventListener("DOMContentLoaded", function() {
+  const searchInput = document.getElementById("userSearch");
+  const select = document.getElementById("id_assigned_users");
+
+  searchInput.addEventListener("input", function() {
+    const filter = searchInput.value.toLowerCase();
+
+    for (let option of select.options) {
+      const text = option.text.toLowerCase();
+      option.style.display = text.includes(filter) ? "" : "none";
+    }
+  });
+});
+</script>
+
+
+<style>
+
+.user-search-input {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  border: 1px solid #aaa;
+}
+
+select[multiple],
+select[size] {
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 1rem;
+}
+
+
+.form-container {
+  width: 90%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 25px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  text-align: center;
+  padding-bottom: 100px;
+}
+
+.error-messages {
+  list-style-type: disc;
+  padding-left: 20px;
+  color: darkred;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.client-form {
+  margin-top: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.form-group.half {
+  flex: 1 1 48%;
+  min-width: 220px;
+}
+
+.client-form input[type="text"],
+.client-form input[type="email"],
+.client-form input[type="file"],
+.client-form select,
+.client-form textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #aaa;
+  border-radius: 5px;
+  margin-top: 5px;
+}
+
+.walk-length {
+  flex: 1 1 70%;
+}
+
+.client-form select {
+  font-size: 1rem;
+  font-family: Arial, sans-serif;
+  letter-spacing: 0.3px;
+}
+
+
+.checkbox-group {
+  flex: 1 1 25%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: 35px;
+}
+
+
+.checkbox-group input[type="checkbox"] {
+  transform: scale(1.3);
+}
+
+.button-container {
+  margin-top: 20px;
+}
+
+.basic-button {
+  padding: 10px 20px;
+  background-color: #4b5592;
+  color: white;
+  font-weight: bold;
+  border-radius: 5px;
+  border: none;
+  cursor: pointer;
+}
+
+.basic-button:hover {
+  background-color: #3a4378;
+}
+</style>
+
+{% endblock %}

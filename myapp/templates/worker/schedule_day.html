@@ -1,0 +1,306 @@
+{% extends "worker/base.html" %}
+{% load custom_tags %}
+
+
+{% block title %}
+Schedule for {{ day_of_week|title }}
+{% endblock %}
+
+{% block content %}
+<div class="schedule-container">
+  <h1 class="schedule-title">Schedule for {{ day_of_week|title }} - {{ selected_date }}</h1>
+
+  <div class="scheduler-layout">
+
+    <div class="workers-column">
+      <div class="workers-header">Workers</div>
+      <div class="scrollable-workers">
+       {% for worker in workers %}
+  <div class="worker-slot" data-worker-id="{{ worker.id }}" data-is-worker="true" ondragover="allowDrop(event)" ondrop="drop(event, this)">
+    <div class="worker-name">{{ worker.username }}</div>
+    <div class="dog-drop-zone" id="drop-zone-{{ worker.id }}"></div>
+  </div>
+{% endfor %}
+
+        <hr>
+
+      </div>
+    </div>
+
+  <div id="save-status" class="save-status" style="display: none;">Schedule Saved</div>
+
+
+  <div class="dogs-pool" id="dogsPool" ondragover="allowDrop(event)" ondrop="dropToPool(event)">
+<h3 style="text-align: center;">Available Dogs</h3>
+ {% for item in assignments %}
+<div class="dog-card"
+     draggable="true"
+     id="dog-{{ item.client.id }}"
+     data-dog-name="{{ item.client.name }}"
+     data-dog-id="{{ item.client.id }}"
+     data-time-slot="{{ item.time_slot }}">
+{{ item.client.dog_name }}{% if item.walk_length %} ({{ item.walk_length|duration_minutes }}){% endif %} – {{ item.time_slot|time_slot_display }}
+    {% if item.client.flag_unmet %}
+      <span class="flag">⚠️</span>
+    {% endif %}
+  </div>
+{% endfor %}
+
+</div>
+  </div>
+</div>
+
+<script>
+const dogsMetByWorker = {{ dogs_met_by_worker_json|safe }};
+
+function allowDrop(ev) {
+  ev.preventDefault();
+}
+
+function drag(ev) {
+  ev.dataTransfer.setData("text", ev.target.id);
+}
+
+function drop(ev, dropZone) {
+    console.log("Drop triggered", ev, dropZone);
+
+  ev.preventDefault();
+  const dogId = ev.dataTransfer.getData("text");
+  const dogCard = document.getElementById(dogId);
+
+  const oldFlag = dogCard.querySelector('.flag');
+  if (oldFlag) oldFlag.remove();
+
+  const isWorker = dropZone.dataset.isWorker === "true";
+  const workerId = dropZone.dataset.workerId;
+
+  if (isWorker) {
+    const dogPureId = parseInt(dogId.replace('dog-', ''));
+
+    if (!dogsMetByWorker[workerId] || !dogsMetByWorker[workerId].includes(dogPureId)) {
+    const flag = document.createElement('span');
+     flag.classList.add('flag');
+     flag.innerHTML = '⚠️';
+     flag.title = `${dropZone.querySelector('.worker-name').innerText} has not met ${dogCard.dataset.dogName}`;
+     dogCard.appendChild(flag);
+}
+
+  }
+
+  dropZone.querySelector('.dog-drop-zone').appendChild(dogCard);
+  autosaveSchedule();
+
+}
+
+function dropToPool(ev) {
+  ev.preventDefault();
+  const dogId = ev.dataTransfer.getData("text");
+  const dogCard = document.getElementById(dogId);
+
+  const oldFlag = dogCard.querySelector('.flag');
+  if (oldFlag) oldFlag.remove();
+
+  document.getElementById('dogsPool').appendChild(dogCard);
+      autosaveSchedule();
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  const assignments = {{ worker_assignments|safe }};
+
+  document.querySelectorAll('.dog-card').forEach(card => {
+    const dogId = card.id.replace("dog-", "");
+    for (const [workerId, dogIds] of Object.entries(assignments)) {
+      if (dogIds.includes(parseInt(dogId))) {
+        const dropZone = document.querySelector(`#drop-zone-${workerId}`);
+        if (dropZone) {
+          dropZone.appendChild(card);
+        }
+      }
+    }
+
+    card.addEventListener('dragstart', drag);
+  });
+});
+
+
+function autosaveSchedule() {
+  const assignments = [];
+
+  document.querySelectorAll('.worker-slot[data-is-worker="true"]').forEach(slot => {
+    const workerId = slot.dataset.workerId;
+    slot.querySelectorAll('.dog-card').forEach(dog => {
+      assignments.push({
+        dog_id: dog.dataset.dogId,
+        worker_id: workerId,
+        time_slot: dog.dataset.timeSlot,
+        date: "{{ selected_date_iso }}"
+      });
+    });
+  });
+
+  document.querySelectorAll('#dogsPool .dog-card').forEach(dog => {
+    assignments.push({
+      dog_id: dog.dataset.dogId,
+      worker_id: null,
+      time_slot: dog.dataset.timeSlot,
+        date: "{{ selected_date_iso }}"
+    });
+  });
+
+  fetch("{% url 'worker:autosave_schedule' %}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCookie('csrftoken')
+    },
+    body: JSON.stringify({
+      assignments: assignments
+    })
+  })
+  .then(response => response.json())
+  .then(data => {
+    if (data.status === 'success') {
+      showSaveIndicator();
+    } else {
+      console.error("Autosave failed:", data);
+    }
+  })
+  .catch(error => {
+    console.error("Autosave error:", error);
+  });
+}
+
+
+function showSaveIndicator() {
+  const statusEl = document.getElementById("save-status");
+  statusEl.style.display = "block";
+  statusEl.style.opacity = "1";
+
+  setTimeout(() => {
+    statusEl.style.opacity = "0";
+    setTimeout(() => {
+      statusEl.style.display = "none";
+    }, 300);
+  }, 1500);
+}
+
+
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (const cookie of cookies) {
+      const trimmed = cookie.trim();
+      if (trimmed.startsWith(name + '=')) {
+        cookieValue = decodeURIComponent(trimmed.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+
+</script>
+
+<style>
+.schedule-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 30px;
+}
+
+.schedule-title {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.scheduler-layout {
+  display: flex;
+  width: 90%;
+  max-width: 1200px;
+  gap: 20px;
+}
+
+.workers-column {
+  flex: 3;
+  background: #f8f8f8;
+  padding: 10px;
+  border-radius: 8px;
+  height: 70vh;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+  min-width: 250px;
+}
+
+.workers-header {
+  font-weight: bold;
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+}
+
+.worker-slot {
+  background: white;
+  padding: 8px;
+  border-radius: 5px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.worker-name {
+  font-weight: bold;
+  text-align: center;
+}
+
+.dog-drop-zone {
+  min-height: 30px;
+}
+
+.dogs-pool {
+  flex: 1;
+  background: #eef2f5;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  height: 70vh;
+  overflow-y: auto;
+}
+
+.dog-card {
+  background: white;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 5px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: grab;
+}
+
+.flag {
+  margin-left: 5px;
+  color: red;
+  font-size: 1.2rem;
+}
+
+.save-status {
+  position: absolute;
+  top: 20px;
+  right: 40px;
+  background-color: #d4edda;
+  color: #155724;
+  padding: 8px 14px;
+  border-radius: 5px;
+  font-weight: bold;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  transition: opacity 0.3s ease;
+  z-index: 9999;
+}
+
+</style>
+
+{% endblock %}
