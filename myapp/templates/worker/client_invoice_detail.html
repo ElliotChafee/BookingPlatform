@@ -61,25 +61,19 @@
         <a href="{% url 'worker:send_single_invoice' invoice.id %}" class="basic-button">
           Send Invoice for {{ invoice.client.name }}
         </a>
+      {% elif not invoice.is_paid %}
+        <form action="{% url 'worker:mark_invoice_paid' invoice.id %}" method="post" style="display: inline;">
+          {% csrf_token %}
+          <button type="submit" class="basic-button">Mark as Paid</button>
+        </form>
       {% else %}
-        <p><strong>Status:</strong> Sent!</p>
+        <p style="color: green;"><strong>Status:</strong> Paid</p>
       {% endif %}
     {% else %}
       <p style="color: gray;">No invoice has been generated yet.</p>
     {% endif %}
   </div>
-
-
-{% if invoice and invoice.is_sent and not invoice.is_paid %}
-  <form action="{% url 'worker:mark_invoice_paid' invoice.id %}" method="post" style="display: inline;">
-    {% csrf_token %}
-    <button type="submit" class="basic-button">Mark as Paid</button>
-  </form>
-{% elif invoice.is_paid %}
-  <p style="color: green;"><strong>Status:</strong> Paid</p>
-{% endif %}
-
-</div>
+</div> <!-- END .clients-container -->
 
 <script>
 let deleteTarget = null;
@@ -125,6 +119,12 @@ function closeModal() {
 </script>
 
 <style>
+.clients-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
 .invoice-status {
   position: fixed;
   top: 20px;

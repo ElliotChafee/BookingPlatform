@@ -257,14 +257,17 @@ document.addEventListener('click', function (e) {
   display: none;
   position: absolute;
   top: 30px;
+      min-width: 150px;
   right: 0;
   background: white;
   border: 1px solid #ccc;
   padding: 10px;
   border-radius: 5px;
-  z-index: 10;
+
+  z-index: 999;
   box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
 }
+
 
 .dropdown-menu select,
 .dropdown-menu button {
@@ -298,12 +301,10 @@ document.addEventListener('click', function (e) {
   padding: 0;
   width: 100%;
   max-width: 600px;
-  max-height: 400px;
-  overflow-y: auto;
   border: 1px solid #ccc;
   border-radius: 8px;
+    position: relative;
 }
-
 
 .client-item {
   background-color: white;
@@ -312,7 +313,12 @@ document.addEventListener('click', function (e) {
   box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
   margin-bottom: 10px;
   text-align: center;
+
+  overflow: visible;
+  position: relative;
+  z-index: 1;
 }
+
 
 .dog-label {
   display: flex;
