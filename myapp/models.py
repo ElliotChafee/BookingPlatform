@@ -472,10 +472,8 @@ class InvoiceLineItem(models.Model):
         return f"{self.description} - ${self.amount}"
 
 
-import requests
-from django.conf import settings
-
 def geocode_address(address):
+    from django.conf import settings
     api_key = settings.GOOGLE_MAPS_API_KEY
     endpoint = "https://maps.googleapis.com/maps/api/geocode/json"
     params = {"address": address, "key": api_key}
@@ -488,9 +486,10 @@ def geocode_address(address):
     return None, None
 
 import requests
-from django.conf import settings
 
 def get_optimized_route(start_latlng, stops):
+    from django.conf import settings
+
     """
     Given a starting point and a list of stop coordinates [(lat, lng), ...],
     return the optimized stop order based on travel time.
