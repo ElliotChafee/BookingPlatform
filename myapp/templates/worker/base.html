@@ -110,13 +110,12 @@ body {
     {% if request.user.is_authenticated %}
       <nav class="navbar navbar-expand-lg bottom-navbar">
         <div class="container d-flex justify-content-center">
-        <ul class="navbar-nav w-100 d-flex justify-content-around align-items-center px-3 flex-row">
+       <ul class="navbar-nav w-100 d-flex justify-content-around align-items-center px-3 flex-row">
 
   <li class="nav-item mr-auto">
     {% if request.user.is_staff %}
       <a class="nav-link" href="{% url 'worker:admin_panel' %}">
-        <span class="nav-icon">☀️</span>
-        <span class="nav-text">Admin Panel</span>
+        Admin Panel
       </a>
     {% else %}
       <span class="nav-link invisible">Spacer</span>
@@ -124,37 +123,28 @@ body {
   </li>
 
   <li class="nav-item">
-    <a class="nav-link" href="{% url 'worker:weekly_calendar' %}">
-      <span class="nav-icon">📅</span>
-      <span class="nav-text">Calendar</span>
-    </a>
+    <a class="nav-link" href="{% url 'worker:weekly_calendar' %}">Calendar</a>
   </li>
 
   <li class="nav-item">
-    <a class="nav-link" href="{% url 'worker:home' %}">
-      <span class="nav-icon">🏠</span>
-      <span class="nav-text">Home</span>
-    </a>
+    <a class="nav-link" href="{% url 'worker:home' %}">Home</a>
   </li>
 
   <li class="nav-item">
-    <a class="nav-link" href="{% url 'worker:client_list' %}">
-      <span class="nav-icon">🐾</span>
-      <span class="nav-text">All Clients</span>
-    </a>
+    <a class="nav-link" href="{% url 'worker:client_list' %}">All Clients</a>
   </li>
 
   <li class="nav-item ml-auto">
     <form method="post" action="{% url 'logout' %}" style="display:inline;">
       {% csrf_token %}
       <button type="submit" class="nav-link btn btn-link" style="border: none; background: none; cursor: pointer;">
-        <span class="nav-icon">⚙️</span>
-        <span class="nav-text">Logout</span>
+        Logout
       </button>
     </form>
   </li>
 
 </ul>
+        
 
         </div>
       </nav>
