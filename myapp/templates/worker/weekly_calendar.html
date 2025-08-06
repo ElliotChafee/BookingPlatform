@@ -19,9 +19,10 @@
               <th>
   <a href="{% url 'worker:my_clients_by_day' day %}" class="day-link">
     <span class="day-full">{{ day|title }}</span>
-    <span class="day-short">{{ day|short_day }}</span>
+<span class="day-short">{{ day|slice:":3"|title }}</span>
   </a>
 </th>
+
 
             {% endfor %}
           </tr>
