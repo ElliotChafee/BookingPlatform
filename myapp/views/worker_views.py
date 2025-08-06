@@ -813,12 +813,14 @@ def admin_appointment_calendar(request):
         appt.approved = False
         appt_by_day[appt.date].append(appt)
 
+    today_str = today.strftime("%Y-%m-%d")
     return render(request, "worker/appointment_calendar.html", {
         "days": days,
         "blank_days": blank_days,
         "appt_by_day": appt_by_day,
         "month_name": calendar.month_name[month],
         "year": year,
+        "today_str": today_str,
     })
 
 

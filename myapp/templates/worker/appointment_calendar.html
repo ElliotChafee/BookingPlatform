@@ -21,11 +21,12 @@
   {% endfor %}
 
  {% for day in days %}
-  <div class="calendar-day">
-    <a href="{% url 'worker:appointments_by_day' day|date:'Y-m-d' %}" class="calendar-day-link">
-      <strong>{{ day.day }}</strong>
-    </a>
-  </div>
+<div class="calendar-day {% if day|date:'Y-m-d' == today_str %}today{% endif %}" data-weekday="{{ day|date:'D' }}">
+  <a href="{% url 'worker:appointments_by_day' day|date:'Y-m-d' %}" class="calendar-day-link">
+    <strong>{{ day.day }}</strong>
+    <!-- future appointment indicators could go here -->
+  </a>
+</div>
 {% endfor %}
 
 </div>
@@ -157,7 +158,6 @@
   background-color: #fff3cd;
 }
 
-/* Mobile responsiveness */
 @media (max-width: 700px) {
   .calendar-header {
     display: none;
@@ -167,27 +167,66 @@
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    gap: 10px;
-    padding-bottom: 10px;
+    gap: 12px;
+    padding: 20px 12px;
+    margin-bottom: 20px;
   }
 
   .calendar-day {
     flex: 0 0 80%;
     scroll-snap-align: start;
     border: 1px solid #ccc;
-    border-radius: 8px;
-    min-width: 220px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    border-radius: 10px;
+    min-width: 240px;
+    min-height: 120px;
+    padding: 12px;
+    background-color: #f8f9ff;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
     text-align: left;
-    padding: 10px;
+    position: relative;
+    transition: background-color 0.2s ease;
+  }
+
+  .calendar-day-link {
+    width: 100%;
+    height: 100%;
+    color: #333;
+    text-decoration: none;
   }
 
   .calendar-day strong {
-    font-size: 1.25rem;
+    font-size: 1.5rem;
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
+  }
+
+  .calendar-day::before {
+    content: attr(data-weekday);
+    font-size: 0.9rem;
+    color: #777;
+    position: absolute;
+    top: 8px;
+    right: 12px;
+  }
+
+  .calendar-day:active {
+    background-color: #e0e7ff;
+  }
+
+  .calendar-day.empty {
+    display: none;
   }
 }
+
+.calendar-day.today {
+  border: 2px solid #4b5592;
+  box-shadow: 0 0 0 3px rgba(75, 85, 146, 0.2);
+  background-color: #eef1ff;
+}
+
 
 .appt-time {
   font-weight: normal;
