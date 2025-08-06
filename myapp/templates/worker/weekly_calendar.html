@@ -6,117 +6,89 @@
 
 {% block content %}
   <div class="calendar-container">
-    <h1 class="calendar-title">🐾Weekly Dog Assignments🐾</h1>
+    <h1 class="calendar-title">🐾 Weekly Dog Assignments 🐾</h1>
 
-    <table class="calendar-table">
-      <thead>
-        <tr>
-          {% for day, _ in week_data.items %}
-            <th>
-              <a href="{% url 'worker:my_clients_by_day' day %}" class="day-link">
-                {{ day|title }}
-              </a>
-            </th>
-          {% endfor %}
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          {% for day, assignments in week_data.items %}
-            <td>
-              {% for appointment in assignments %}
-  <p class="client-name">{{ appointment.client.dog_name }}</p>
-{% endfor %}
-
-            </td>
-          {% endfor %}
-        </tr>
-      </tbody>
-    </table>
+    <!-- Scrollable Wrapper -->
+    <div class="calendar-scroll-wrapper">
+      <table class="calendar-table">
+        <thead>
+          <tr>
+            {% for day, _ in week_data.items %}
+              <th>
+                <a href="{% url 'worker:my_clients_by_day' day %}" class="day-link">
+                  {{ day|title }}
+                </a>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {% for day, assignments in week_data.items %}
+              <td>
+                {% for appointment in assignments %}
+                  <p class="client-name">{{ appointment.client.dog_name }}</p>
+                {% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     {% if request.user.is_staff %}
       <div class="schedule-container">
-       <div class="schedule-header">
-  <h2 class="schedule-label">
-    Schedule dogs for the week of {{ week_start|date:"F j" }}
-  </h2>
+        <div class="schedule-header">
+          <h2 class="schedule-label">
+            Schedule dogs for the week of {{ week_start|date:"F j" }}
+          </h2>
 
-  <div class="week-controls">
-    <button class="nav-arrow" onclick="navigateWeek(-1)">←</button>
+          <div class="week-controls">
+            <button class="nav-arrow" onclick="navigateWeek(-1)">←</button>
 
-    <select id="day-select" class="basic-select" onchange="redirectToSchedule(this.value)">
-      <option value="">Select a Day...</option>
-      {% for date in week_dates %}
-        <option value="{{ date|date:'Y-m-d' }}">
-          {{ date|date:"l M j" }}
-        </option>
-      {% endfor %}
-    </select>
+            <select id="day-select" class="basic-select" onchange="redirectToSchedule(this.value)">
+              <option value="">Select a Day...</option>
+              {% for date in week_dates %}
+                <option value="{{ date|date:'Y-m-d' }}">
+                  {{ date|date:"l M j" }}
+                </option>
+              {% endfor %}
+            </select>
 
-    <button class="nav-arrow" onclick="navigateWeek(1)">→</button>
-  </div>
-</div>
-
+            <button class="nav-arrow" onclick="navigateWeek(1)">→</button>
+          </div>
+        </div>
       </div>
     {% endif %}
   </div>
 
-<script>
- function navigateWeek(direction) {
-  const params = new URLSearchParams(window.location.search);
-  let baseDate;
+  <script>
+    function navigateWeek(direction) {
+      const params = new URLSearchParams(window.location.search);
+      let baseDate;
 
-  if (params.get('start')) {
-    baseDate = new Date(params.get('start'));
-  } else {
-    // Default to today, but back up to the Monday of this week
-    const today = new Date();
-    const dayOfWeek = today.getDay(); // Sunday = 0, Monday = 1
-    const diffToMonday = (dayOfWeek + 6) % 7; // 0 if Monday, 1 if Tuesday, etc.
-    baseDate = new Date(today.setDate(today.getDate() - diffToMonday));
-  }
+      if (params.get('start')) {
+        baseDate = new Date(params.get('start'));
+      } else {
+        const today = new Date();
+        const dayOfWeek = today.getDay();
+        const diffToMonday = (dayOfWeek + 6) % 7;
+        baseDate = new Date(today.setDate(today.getDate() - diffToMonday));
+      }
 
-  // Move exactly one week forward or backward
-  baseDate.setDate(baseDate.getDate() + direction * 7);
+      baseDate.setDate(baseDate.getDate() + direction * 7);
+      const newStart = baseDate.toISOString().split('T')[0];
+      window.location.href = `?start=${newStart}`;
+    }
 
-  const newStart = baseDate.toISOString().split('T')[0];
-  window.location.href = `?start=${newStart}`;
-}
-
-  function redirectToSchedule(dateStr) {
-    if (!dateStr) return;
-
-    const url = "{% url 'worker:schedule_day' %}" + "?date=" + dateStr;
-    window.location.href = url;
-  }
-
-
-</script>
-
+    function redirectToSchedule(dateStr) {
+      if (!dateStr) return;
+      const url = "{% url 'worker:schedule_day' %}" + "?date=" + dateStr;
+      window.location.href = url;
+    }
+  </script>
 
   <style>
-
-  .week-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.nav-arrow {
-  font-size: 1.2rem;
-  padding: 4px 10px;
-  background-color: #4b5592;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.nav-arrow:hover {
-  background-color: #3a4578;
-}
-
     .calendar-container {
       display: flex;
       flex-direction: column;
@@ -131,8 +103,15 @@
       margin-bottom: 15px;
     }
 
+    /* Scroll Wrapper for Table */
+    .calendar-scroll-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
     .calendar-table {
-      width: 90%;
+      width: 100%;
+      min-width: 700px;
       max-width: 1200px;
       border-collapse: collapse;
       margin-top: 10px;
@@ -150,11 +129,16 @@
       font-size: 1rem;
       height: 50px;
       vertical-align: top;
+      word-wrap: break-word;
+      white-space: normal;
     }
 
-    .calendar-table th {
+    .calendar-table thead th {
+      position: sticky;
+      top: 0;
       background-color: #4b5592;
       color: white;
+      z-index: 2;
       font-size: 1.2rem;
     }
 
@@ -190,6 +174,27 @@
       margin-bottom: 8px;
     }
 
+    .week-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .nav-arrow {
+      font-size: 1.2rem;
+      padding: 4px 10px;
+      background-color: #4b5592;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .nav-arrow:hover {
+      background-color: #3a4578;
+    }
+
     .basic-select {
       padding: 8px;
       border-radius: 5px;
@@ -204,7 +209,6 @@
       }
 
       .calendar-table {
-        width: 100%;
         max-width: 800px;
       }
 
@@ -217,7 +221,6 @@
 
     @media (max-width: 600px) {
       .calendar-table {
-        width: 100%;
         max-width: 500px;
       }
 
