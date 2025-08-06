@@ -6,3 +6,5 @@ class MyAppConfig(AppConfig):
 
     def ready(self):
         import myapp.signals
+        import myapp.templatetags.custom_tags
+

@@ -73,7 +73,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'myapp',
+    'myapp.apps.MyAppConfig',
 ]
 
 ASGI_APPLICATION = "AmandaEverythingPets.asgi.application"
