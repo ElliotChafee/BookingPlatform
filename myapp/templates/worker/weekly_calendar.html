@@ -1,4 +1,6 @@
 {% extends "worker/base.html" %}
+{% load custom_tags %}
+
 
 {% block title %}
   Weekly Calendar
@@ -15,10 +17,12 @@
           <tr>
             {% for day, _ in week_data.items %}
               <th>
-                <a href="{% url 'worker:my_clients_by_day' day %}" class="day-link">
-                  {{ day|title }}
-                </a>
-              </th>
+  <a href="{% url 'worker:my_clients_by_day' day %}" class="day-link">
+    <span class="day-full">{{ day|title }}</span>
+    <span class="day-short">{{ day|short_day }}</span>
+  </a>
+</th>
+
             {% endfor %}
           </tr>
         </thead>
@@ -89,6 +93,26 @@
   </script>
 
   <style>
+
+  .day-full {
+  display: inline;
+}
+
+.day-short {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .day-full {
+    display: none;
+  }
+
+  .day-short {
+    display: inline;
+  }
+}
+
+
     .calendar-container {
       display: flex;
       flex-direction: column;
