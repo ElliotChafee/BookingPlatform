@@ -15,11 +15,6 @@
 
     <textarea name="body" class="body-textarea" rows="5" required>{{ form.instance.body }}</textarea>
 
-    <label for="file-upload" class="upload-label">Change Image</label>
-    <input type="file" id="file-upload" name="image" class="hidden-file-input" onchange="showImageSelected()">
-
-    <p id="image-selected-message" style="display: none; color: green; font-weight: bold;">📸 New Image Selected!</p>
-
     <button type="submit" class="basic-button publish-button">Save Changes</button>
     <a href="{% url 'worker:home' %}" class="basic-button cancel-button">Cancel</a>
   </form>

@@ -7,10 +7,6 @@
     <h1>{{ post.title }}</h1>
     <p class="meta">by {{ post.author.username }} on {{ post.created_at|date:"F j, Y, g:i a" }}</p>
     <p class="body">{{ post.body }}</p>
-
-    {% if post.image %}
-      <img src="{{ post.image.url }}" alt="Post image" class="post-image">
-    {% endif %}
   </div>
 
   <div class="comment-section">

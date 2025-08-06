@@ -7,7 +7,7 @@
 {% block content %}
 <div style="display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 50px;">
 
-  <h1 class="text-3xl font-bold mb-4 fade-in-top">🐾News Feed🐾</h1>
+  <h1 class="text-3xl font-bold mb-4 fade-in-top">🐾 News Feed 🐾</h1>
 
 
   {% if request.user.is_staff %}
@@ -27,9 +27,7 @@
             <p class="post-meta"><strong>By {{ post.author.username }}</strong> - {{ post.created_at }}</p>
             <p class="post-body">{{ post.body|truncatewords:30 }}</p>
 
-            {% if post.image %}
-              <img src="{{ post.image.url }}" alt="Post Image" class="post-image">
-            {% endif %}
+
           </a>
 
           {% if request.user == post.author %}
@@ -163,12 +161,6 @@
   color: #333;
 }
 
-.post-image {
-  max-width: 100%;
-  height: auto;
-  border-radius: 5px;
-  margin-top: 10px;
-}
 
 .dots-menu {
   background: none;
