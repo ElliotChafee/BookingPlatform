@@ -34,19 +34,20 @@
   <div class="form-group">{{ form.instructions.label_tag }} {{ form.instructions }}</div>
   <div class="form-group">{{ form.profile_picture.label_tag }} {{ form.profile_picture }}</div>
 <div class="form-group">
-  {{ form.assigned_users.label_tag }}
-  <input type="text" id="userSearch" placeholder="Search users..." class="user-search-input">
+ {{ form.users.label_tag }}
+<input type="text" id="userSearch" placeholder="Search users..." class="user-search-input">
 
-  <select name="assigned_users" id="id_assigned_users" multiple class="form-control">
-    {% for user in form.fields.assigned_users.queryset %}
-      <option value="{{ user.id }}"
-        {% if user in form.initial.assigned_users %}
-          selected
-        {% endif %}>
-        {{ user.get_full_name|default:user.username }}
-      </option>
-    {% endfor %}
-  </select>
+<select name="users" id="id_users" multiple class="form-control">
+  {% for user in form.fields.users.queryset %}
+    <option value="{{ user.id }}"
+      {% if user in form.initial.users %}
+        selected
+      {% endif %}>
+      {{ user.get_full_name|default:user.username }}
+    </option>
+  {% endfor %}
+</select>
+
 </div>
 
   <div class="form-group"> <label for="{{ form.num_dogs.id_for_label }}">How many dogs?</label> {{ form.num_dogs }}</div>
@@ -69,7 +70,7 @@
     <script>
 document.addEventListener("DOMContentLoaded", function() {
   const searchInput = document.getElementById("userSearch");
-  const select = document.getElementById("id_assigned_users");
+const select = document.getElementById("id_users");
 
   searchInput.addEventListener("input", function() {
     const filter = searchInput.value.toLowerCase();
