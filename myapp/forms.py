@@ -1,4 +1,5 @@
 from django import forms
+from django.db import models
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -15,7 +16,7 @@ from .models import Client, Post, Comment, SubmittedDogForm
 class ClientForm(forms.ModelForm):
     email = forms.CharField(required=False)
 
-    assigned_users = forms.ModelMultipleChoiceField(
+    users = forms.ModelMultipleChoiceField(
         queryset=User.objects.filter(userprofile__is_client=True),
         required=False,
         label="Assign to User(s)",
@@ -31,7 +32,7 @@ class ClientForm(forms.ModelForm):
             'dog_name',
             'category',
             'google_doc_id',
-            'assigned_users',
+            'users',
             'num_dogs',
             'address',
 

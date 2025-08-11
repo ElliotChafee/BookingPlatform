@@ -131,12 +131,7 @@ def add_client(request):
         if form.is_valid():
             client = form.save(commit=False)
 
-            assigned_users = form.cleaned_data.get('assigned_users')
-            client.save()
-
-            if assigned_users:
-                for user in assigned_users:
-                    client.users.add(user)
+            client = form.save()
 
             client.save()
             return redirect('worker:client_list')  # or show a success message
