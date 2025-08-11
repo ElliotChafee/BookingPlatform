@@ -125,6 +125,7 @@ def client_detail(request, client_id):
 @login_required
 @user_passes_test(is_admin)
 def add_client(request):
+
     if request.method == 'POST':
         form = ClientForm(request.POST, request.FILES, request_user=request.user)
         if form.is_valid():
@@ -142,6 +143,8 @@ def add_client(request):
 
     else:
         form = ClientForm(request_user=request.user)
+
+
 
     return render(request, 'worker/add_client.html', {'form': form})
 
@@ -906,7 +909,9 @@ def assign_user_to_client(request):
     if form.is_valid():
         client = form.cleaned_data['client']
         user = form.cleaned_data['user']
-        client.users = user
+        client.users.add(user)
+        client.save()
+
         client.save()
         messages.success(request, f"{client.dog_name or client.name} was assigned to {user.username}.")
         return redirect('worker:client_detail', client.id)
@@ -985,7 +990,6 @@ def admin_panel(request):
             'total_miles': total
         }
 
-    # ✅ New dynamic client reports using actual appointments
     client_reports = []
 
     for user in users:

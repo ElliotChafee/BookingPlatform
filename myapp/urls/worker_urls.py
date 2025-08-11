@@ -1,4 +1,5 @@
 from django.urls import path
+from django.contrib import admin
 from ..views.worker_views import (
     home,
     # Admin Dashboard & Management
@@ -30,11 +31,15 @@ from ..views.worker_views import (
 
     # Schedule autosave
     autosave_schedule
+
+
 )
 
 app_name = "worker"
 
 urlpatterns = [
+
+    path('admin/', admin.site.urls),
 
     # Home & Dashboard
 
