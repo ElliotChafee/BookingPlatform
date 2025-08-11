@@ -54,8 +54,8 @@ class ClientForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('request_user', None)
         super().__init__(*args, **kwargs)
-        self.fields['assigned_users'].queryset = User.objects.filter(userprofile__is_client=True).order_by(
-            '-date_joined')
+        self.fields['users'].queryset = User.objects.filter(userprofile__is_client=True).order_by('-date_joined')
+
 
 
 from django import forms
