@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 import os
 from django.urls import reverse_lazy
+import dj_database_url
 
 
 GOOGLE_DRIVE_API_KEY = os.environ.get("GOOGLE_DRIVE_API_KEY", "")
@@ -127,12 +128,24 @@ WSGI_APPLICATION = 'AmandaEverythingPets.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
+# Database
+# Uses Postgres on Render when DATABASE_URL is set; falls back to SQLite locally.
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+db_url = os.environ.get('DATABASE_URL')
+if db_url:
+    # Configure Postgres from DATABASE_URL
+    DATABASES['default'] = dj_database_url.parse(
+        db_url,
+        conn_max_age=600,          # persistent connections
+        ssl_require=True           # required on most managed Postgres
+    )
+
 
 
 # Password validation
