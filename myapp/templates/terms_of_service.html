@@ -1,0 +1,58 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service – Amanda Everything Pets</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; color: #111; }
+    .wrap { max-width: 800px; margin: 0 auto; padding: 24px; line-height: 1.6; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+    p, li { font-size: 1rem; }
+    .muted { color: #666; font-size: .95rem; }
+    a { color: #0b57d0; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Terms of Service – Amanda Everything Pets</h1>
+    <p class="muted">Effective: {{ effective_date|default:"August 23, 2025" }}</p>
+
+    <p>By accessing or using the Amanda Everything Pets web application, you agree to the following terms:</p>
+
+    <h2>Use of Services</h2>
+    <ul>
+      <li>The app is provided for scheduling, managing, and delivering pet care services.</li>
+      <li>You agree to provide accurate information, including addresses and pet care instructions.</li>
+      <li>You may not use the app for unlawful purposes or interfere with its operation.</li>
+    </ul>
+
+    <h2>User Accounts</h2>
+    <ul>
+      <li>You are responsible for maintaining the confidentiality of your login information.</li>
+      <li>You agree to notify Amanda Everything Pets immediately of any unauthorized use of your account.</li>
+    </ul>
+
+    <h2>Data & Privacy</h2>
+    <p>Your use of the app is also governed by our <a href="{% url 'privacy' %}">Privacy Policy</a>, which explains how data is collected, used, and protected.</p>
+
+    <h2>Liability</h2>
+    <ul>
+      <li>Amanda Everything Pets provides the app “as is” without warranties of any kind.</li>
+      <li>We are not liable for damages resulting from misuse of the app or interruptions in service.</li>
+    </ul>
+
+    <h2>Changes to Terms</h2>
+    <p>We may update these Terms from time to time. Continued use of the app after changes are posted constitutes acceptance of the revised Terms.</p>
+
+    <h2>Contact</h2>
+    <p>
+      Amanda Everything Pets<br>
+      Email: <a href="mailto:support@amandaeverythingpets.com">support@amandaeverythingpets.com</a>
+    </p>
+  </main>
+</body>
+</html>

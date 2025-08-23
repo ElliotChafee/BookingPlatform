@@ -22,4 +22,10 @@ urlpatterns = [
         TemplateView.as_view(template_name="privacy_policy.html"),
         name="privacy",
     ),
+
+    path(
+        "terms/",
+        TemplateView.as_view(template_name="terms_of_service.html"),
+        name="terms",
+    ),
 ]
