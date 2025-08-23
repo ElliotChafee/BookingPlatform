@@ -19,7 +19,7 @@ urlpatterns = [
 
     path(
         "privacy/",
-        TemplateView.as_view(template_name="legal/privacy_policy.html"),
+        TemplateView.as_view(template_name="privacy_policy.html"),
         name="privacy",
     ),
 ]
