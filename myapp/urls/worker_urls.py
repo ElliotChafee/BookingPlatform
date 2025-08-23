@@ -1,6 +1,5 @@
 from django.urls import path
 from django.contrib import admin
-from django.views.generic import TemplateView
 from ..views.worker_views import (
     home,
     # Admin Dashboard & Management
@@ -111,9 +110,5 @@ urlpatterns = [
     path('add-comment/<int:post_id>/', add_comment, name='add_comment'),
     path("send-alert/", send_alert, name="send_alert"),
 
-    path(
-        "privacy/",
-        TemplateView.as_view(template_name="legal/privacy_policy.html"),
-        name="privacy",
-    ),
+
 ]

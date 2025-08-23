@@ -1,6 +1,8 @@
 from django.urls import path, include
 from ..views.worker_views import CustomLoginView, update_has_met
 from django.contrib.auth import views as auth_views
+from django.views.generic import TemplateView
+
 
 urlpatterns = [
     path("client/", include(("myapp.urls.client_urls", "client"), namespace="client")),
@@ -14,4 +16,10 @@ urlpatterns = [
 
     # AJAX
     path('update-has-met/', update_has_met, name='update_has_met'),
+
+    path(
+        "privacy/",
+        TemplateView.as_view(template_name="legal/privacy_policy.html"),
+        name="privacy",
+    ),
 ]
