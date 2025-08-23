@@ -1,29 +1,25 @@
+from dotenv import load_dotenv
+load_dotenv()
+
+
 import os
-import google.auth
 from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
+from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 
-# If modifying these scopes, delete the token.json file
 SCOPES = ['https://www.googleapis.com/auth/documents.readonly']
 
-# Path to your OAuth JSON
-CREDENTIALS_PATH = 'credentials/google_oauth.json'
-TOKEN_PATH = 'credentials/token.json'
-
-
 def get_credentials():
-    creds = None
-    if os.path.exists(TOKEN_PATH):
-        creds = Credentials.from_authorized_user_file(TOKEN_PATH, SCOPES)
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(CREDENTIALS_PATH, SCOPES)
-            creds = flow.run_local_server(port=0)
-        with open(TOKEN_PATH, 'w') as token:
-            token.write(creds.to_json())
+    creds_dict = {
+        "token": None,  # no access token, force refresh
+        "refresh_token": os.environ["GOOGLE_REFRESH_TOKEN"],
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "client_id": os.environ["GOOGLE_CLIENT_ID"],
+        "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
+    }
+
+    creds = Credentials.from_authorized_user_info(creds_dict, SCOPES)
+    creds.refresh(Request())  # refreshes to get a valid access token
     return creds
 
 
@@ -33,7 +29,7 @@ def read_google_doc(doc_id):
     doc = service.documents().get(documentId=doc_id).execute()
 
     print("==== DOCUMENT CONTENTS ====")
-    for element in doc.get('body').get('content'):
+    for element in doc.get('body').get('content', []):
         if 'paragraph' in element:
             for run in element['paragraph'].get('elements', []):
                 text = run.get('textRun', {}).get('content')
