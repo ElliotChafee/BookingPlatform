@@ -15,6 +15,12 @@
     </div>
   {% endif %}
 
+{% if is_invoice_late and late_banner_text %}
+  <div class="card warning-box pop-in" style="margin-bottom: 16px;">
+    {{ late_banner_text }}
+  </div>
+{% endif %}
+
 {% if unpaid_invoice %}
   <div class="card invoice-box pop-in">
     <h2>Invoice Due</h2>

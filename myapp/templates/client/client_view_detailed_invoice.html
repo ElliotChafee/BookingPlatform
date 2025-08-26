@@ -10,6 +10,13 @@
   </div>
 
   <table class="invoice-table">
+  {% if invoice and invoice.is_sent and not invoice.is_paid and invoice.late_fee_deadline_date %}
+  <div class="card warning-box" style="margin-bottom:16px;">
+    You have until {{ invoice.late_fee_deadline_date|date:"F j, Y" }}
+    to submit payment before a late fee of ${{ invoice.late_fee_amount }} per day is applied.
+  </div>
+{% endif %}
+
     <thead>
       <tr>
         <th>Date</th>

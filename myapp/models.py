@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import timedelta, time
+from django.utils import timezone
 from datetime import date
 from .pricing import BATH_BLOWDRY_PRICES, HAIRCUT_PRICES, HAIRCUT_DOODLE_PRICES
 from myapp.utils.constants import TIME_SLOT_CHOICES
@@ -457,9 +458,56 @@ class Invoice(models.Model):
     total_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0.00)
     is_paid = models.BooleanField(default=False)
     is_sent = models.BooleanField(default=False)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    late_fee_amount = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("5.00"))
+    late_fee_applied = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Invoice #{self.id} for {self.client.name}"
+
+        # Helper: grace period in days (change here if policy changes)
+
+    @property
+    def late_fee_grace_days(self) -> int:
+        # 4 full days after sent_at
+        return 4
+
+    # Helper: the date (not datetime) by which payment is due before late fee
+    @property
+    def late_fee_deadline_date(self):
+        # Returns None if not sent yet
+        if not self.sent_at:
+            return None
+        return (self.sent_at + timedelta(days=self.late_fee_grace_days)).date()
+
+    # Helper: whether a late fee should be applied as of "now"
+    def needs_late_fee(self, now=None) -> bool:
+        # Only unpaid, sent invoices can become late
+        if self.is_paid or not self.is_sent or not self.sent_at:
+            return False
+        if self.late_fee_applied:
+            return False
+        if now is None:
+            now = timezone.now()
+        return now >= (self.sent_at + timedelta(days=self.late_fee_grace_days))
+
+    def days_late(self, today: date | None = None) -> int:
+        # Returns how many whole days past the grace window we are.
+        if not self.is_sent or not self.sent_at or self.is_paid:
+            return 0
+        if today is None:
+            today = timezone.localdate()
+        deadline = (self.sent_at + timedelta(days=self.late_fee_grace_days)).date()
+        return max(0, (today - deadline).days)
+
+    def current_late_fee_amount(self, today: date | None = None) -> Decimal:
+        # Calculates total late fee owed through 'today' at $5/day.
+        dlate = self.days_late(today=today)
+        if dlate <= 0:
+            return Decimal("0.00")
+        # Use per-invoice field to allow future customizations
+        per_day = self.late_fee_amount if self.late_fee_amount else Decimal("5.00")
+        return per_day * dlate
 
 class InvoiceLineItem(models.Model):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="line_items")

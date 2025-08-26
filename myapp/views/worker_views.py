@@ -1386,13 +1386,21 @@ def client_invoice_detail(request, client_id):
         'formset': formset,
     })
 
+from django.utils import timezone
+
 @staff_member_required
 def send_all_invoices(request):
     unsent = Invoice.objects.filter(is_paid=False, is_sent=False)
-    updated_count = unsent.update(is_sent=True)
+    updated_count = 0
+    for inv in unsent:
+        inv.is_sent = True
+        inv.sent_at = timezone.now()
+        inv.save(update_fields=["is_sent", "sent_at"])
+        updated_count += 1
 
     messages.success(request, f"{updated_count} invoices marked as sent.")
     return redirect('worker:invoice_summary')
+
 
 @staff_member_required
 def send_single_invoice(request, invoice_id):
@@ -1400,7 +1408,8 @@ def send_single_invoice(request, invoice_id):
 
     if not invoice.is_sent:
         invoice.is_sent = True
-        invoice.save()
+        invoice.sent_at = timezone.now()
+        invoice.save(update_fields=["is_sent", "sent_at"])
         messages.success(request, f"Invoice for {invoice.client.name} has been marked as sent.")
     else:
         messages.info(request, f"Invoice for {invoice.client.name} was already marked as sent.")

@@ -33,11 +33,12 @@ from myapp.utils.google_docs import get_google_doc_content
 
 # ========== 1. Client Dashboard & Profile ==========
 
+from django.utils import timezone
+
 @login_required
 def client_dashboard(request):
     user = request.user
 
-    # Try to get the linked Client object, or None
     client = Client.objects.filter(users=user).first()
 
     today = date.today()
@@ -49,10 +50,36 @@ def client_dashboard(request):
     latest_invoice = None
     show_invoice_prompt = False
 
+    # NEW: flags for banners
+    is_invoice_late = False
+    late_banner_text = None
+    detail_banner_text = None
+
     if client:
-        unpaid_invoice = Invoice.objects.filter(client=client, is_paid=False, is_sent=True).order_by('-created_at').first()
+        unpaid_invoice = Invoice.objects.filter(
+            client=client, is_paid=False, is_sent=True
+        ).order_by('-created_at').first()
+
         latest_invoice = Invoice.objects.filter(client=client).order_by('-created_at').first()
         show_invoice_prompt = latest_invoice and not latest_invoice.is_paid
+
+        if unpaid_invoice:
+            # Dashboard banner only if late
+            if unpaid_invoice.days_late(today=timezone.localdate()) > 0:
+                is_invoice_late = True
+                late_banner_text = (
+                    f"Invoice is late. A late fee of ${unpaid_invoice.late_fee_amount:.2f} "
+                    f"per day is being applied."
+                )
+
+            # Detail page banner always when sent & unpaid
+            deadline = unpaid_invoice.late_fee_deadline_date
+            if deadline:
+                detail_banner_text = (
+                    f"You have until {deadline.strftime('%B %e, %Y').replace('  ', ' ')} "
+                    f"to submit payment before a late fee of "
+                    f"${unpaid_invoice.late_fee_amount:.2f} per day is applied."
+                )
 
     weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
@@ -65,7 +92,13 @@ def client_dashboard(request):
         'show_invoice_prompt': show_invoice_prompt,
         'latest_invoice': latest_invoice,
         'client': client,
+
+        # NEW: pass to template
+        'is_invoice_late': is_invoice_late,
+        'late_banner_text': late_banner_text,
+        'detail_banner_text': detail_banner_text,
     })
+
 
 @login_required
 @client_approved_required()
