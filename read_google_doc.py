@@ -20,6 +20,7 @@ def get_credentials():
 
     creds = Credentials.from_authorized_user_info(creds_dict, SCOPES)
     creds.refresh(Request())  # refreshes to get a valid access token
+    print("=== RENDER REFRESH TOKEN:", os.environ.get("GOOGLE_REFRESH_TOKEN"))
     return creds
 
 
@@ -35,6 +36,8 @@ def read_google_doc(doc_id):
                 text = run.get('textRun', {}).get('content')
                 if text:
                     print(text.strip())
+    print("=== RENDER REFRESH TOKEN:", os.environ.get("GOOGLE_REFRESH_TOKEN"))
+
 
 
 if __name__ == '__main__':

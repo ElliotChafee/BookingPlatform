@@ -50,7 +50,6 @@ from myapp.utils.utils import (
 # ========================
 import secrets
 import string
-
 # ========================
 # Constants
 # ========================
