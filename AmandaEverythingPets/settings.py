@@ -51,6 +51,8 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     "aepwebapp.onrender.com",
+    "amandaseverythingapp.com",
+    "www.amandaseverythingapp.com",
 ]
 
 if not DEBUG:
