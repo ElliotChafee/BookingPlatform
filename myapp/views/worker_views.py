@@ -433,7 +433,10 @@ def schedule_day(request):
 
     for client in all_clients:
         walk_appt = walk_appointments.filter(client=client).first()
-        print(f"{client.dog_name} walk_length: {walk_appt.walk_length} (type: {type(walk_appt.walk_length)})")
+        if walk_appt is not None and hasattr(walk_appt, "walk_length"):
+            print(f"{client.dog_name} walk_length: {walk_appt.walk_length} (type: {type(walk_appt.walk_length)})")
+        else:
+            print(f"{client.dog_name} has no walk_length (likely a grooming/boarding appt)")
 
         dog_list.append({
             'client': client,
