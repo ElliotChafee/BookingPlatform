@@ -290,9 +290,11 @@ def my_clients_by_day(request, day_of_week):
         'monday': 0, 'tuesday': 1, 'wednesday': 2,
         'thursday': 3, 'friday': 4, 'saturday': 5, 'sunday': 6
     }
-    target_weekday = weekday_lookup.get(day_of_week.lower(), today.weekday())
-    days_ahead = (target_weekday - today.weekday()) % 7
-    target_date = today + timedelta(days=days_ahead)
+    target_weekday = weekday_lookup[day_of_week.lower()]
+
+    # Anchor to Monday of this week, then add offset
+    start_of_week = today - timedelta(days=today.weekday())
+    target_date = start_of_week + timedelta(days=target_weekday)
 
     # Gather appointments for this worker on that date
     walks = WalkAppointment.objects.filter(worker=worker, date=target_date)
