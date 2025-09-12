@@ -59,10 +59,28 @@
 
   <div class="form-group">{{ form.google_doc_id.label_tag }} {{ form.google_doc_id }}</div> <!-- Show Google Doc ID -->
 
-  <div class="form-group">
-  {{ form.tags.label_tag }}
-  {{ form.tags }}
-</div>
+ {% for field in form %}
+  {% if field.name == "tags" %}
+    <div class="form-group tag-group">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <div class="tag-checkboxes">
+        {{ field }}
+      </div>
+      {% if field.errors %}
+        <div class="form-error">{{ field.errors|striptags }}</div>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="form-group">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}
+        <div class="form-error">{{ field.errors|striptags }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endfor %}
+
 
   <div class="button-container">
     <button type="submit" class="basic-button">Submit</button>

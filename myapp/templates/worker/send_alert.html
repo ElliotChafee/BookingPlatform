@@ -11,19 +11,34 @@
       {{ form.title.label_tag }}
       {{ form.title }}
     </div>
-    <div class="form-group">
-      {{ form.message.label_tag }}
-      {{ form.message }}
-    </div>
-      <div class="form-group">
+ <div class="form-group tag-group">
   {{ form.tags.label_tag }}
-  {{ form.tags }}
+  <div class="tag-checkboxes">
+    {{ form.tags }}
+  </div>
 </div>
+
     <button type="submit" class="alert-button">Send Alert</button>
   </form>
 </div>
 
 <style>
+
+.tag-checkboxes ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 15px; /* spacing between checkboxes */
+  flex-wrap: wrap; /* allow wrapping if too many */
+}
+
+.tag-checkboxes li {
+  display: flex;
+  align-items: center;
+  gap: 5px; /* space between checkbox and label */
+}
+
 .alert-container {
   max-width: 600px;
   margin: 50px auto;
