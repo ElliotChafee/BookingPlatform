@@ -1,4 +1,5 @@
 from django import forms
+from .models import Tag
 from django.db import models
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
@@ -23,6 +24,12 @@ class ClientForm(forms.ModelForm):
         widget=forms.SelectMultiple(attrs={'class': 'form-control'})
     )
 
+    tags = forms.ModelMultipleChoiceField(
+        queryset=Tag.objects.all(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple
+    )
+
     class Meta:
         model = Client
         exclude = ['latitude', 'longitude']
@@ -35,6 +42,7 @@ class ClientForm(forms.ModelForm):
             'users',
             'num_dogs',
             'address',
+            'tags'
 
         ]
         widgets = {
@@ -108,9 +116,10 @@ from .models import Client, ClientAlert
 class ClientAlertForm(forms.ModelForm):
     class Meta:
         model = ClientAlert
-        fields = ['title', 'message']
+        fields = ['title', 'message', 'tags']
         widgets = {
             'message': forms.Textarea(attrs={'rows': 4}),
+            'tags': forms.CheckboxSelectMultiple
         }
 
 

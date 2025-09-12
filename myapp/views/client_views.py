@@ -44,7 +44,9 @@ def client_dashboard(request):
     today = date.today()
     is_warning_day = today.weekday() in [4, 5, 6]  # Friday, Saturday, Sunday
 
-    alerts = ClientAlert.objects.all().order_by('-created_at')[:5]
+    alerts = ClientAlert.objects.filter(
+        Q(tags__isnull=True) | Q(tags__in=client.tags.all())
+    ).distinct().order_by('-created_at')[:5]
 
     unpaid_invoice = None
     latest_invoice = None

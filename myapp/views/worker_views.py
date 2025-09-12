@@ -682,11 +682,10 @@ def send_alert(request):
     if request.method == "POST":
         form = ClientAlertForm(request.POST)
         if form.is_valid():
-            form.save()
+            alert = form.save()
             return redirect('worker:admin_panel')
     else:
         form = ClientAlertForm()
-
     return render(request, 'worker/send_alert.html', {'form': form})
 
 @login_required
