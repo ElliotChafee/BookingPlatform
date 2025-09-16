@@ -55,6 +55,11 @@ ALLOWED_HOSTS = [
     "amandaseverythingapp.com",
     "www.amandaseverythingapp.com",
 ]
+CSRF_TRUSTED_ORIGINS = [
+    "https://aepwebapp.onrender.com",
+    "https://amandaseverythingapp.com",
+    "https://www.amandaseverythingapp.com",
+]
 
 if not DEBUG:
     SECURE_SSL_REDIRECT = False
