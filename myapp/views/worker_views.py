@@ -56,6 +56,27 @@ import string
 ROUTE_START_ADDRESS = "301 Blackstone Ave, Willow Springs, IL"
 ROUTE_START_COORDS = geocode_address(ROUTE_START_ADDRESS)
 
+# ========== Util Function ==========
+
+
+def get_appointments_for_date(date):
+    appointments = []
+
+    walks = WalkAppointment.objects.filter(date=date)
+    grooms = GroomingAppointment.objects.filter(date=date)
+    boardings = BoardingAppointment.objects.filter(start_date__lte=date, end_date__gte=date)
+    overnights = OvernightAppointment.objects.filter(date=date)
+    miscs = MiscAppointment.objects.filter(date=date)
+
+    for appt in list(walks) + list(grooms) + list(boardings) + list(overnights) + list(miscs):
+        appointments.append({
+            "id": appt.id,
+            "client": appt.client,
+            "type": appt.get_appointment_type(),
+            "time_slot": getattr(appt, "time_slot", "All Day"),
+            "worker_id": appt.worker_id,
+        })
+    return appointments
 
 # ========== Homepage ==========
 
@@ -99,12 +120,14 @@ def my_clients(request):
         grouped_clients.setdefault(cat, []).append(client)
     return render(request, 'worker/my_clients.html', {'grouped_clients': grouped_clients})
 
-
-
 def client_detail(request, client_id):
     client = get_object_or_404(Client, id=client_id)
     google_instructions = None
     google_image = None
+
+    import logging
+
+    logger = logging.getLogger(__name__)
 
     if client.google_doc_id:
         try:
@@ -112,7 +135,8 @@ def client_detail(request, client_id):
             google_instructions = doc_data.get("text")
             google_image = doc_data.get("image_url")
         except Exception as e:
-            google_instructions = "Unable to load instructions from Google Docs."
+            logger.error("Error fetching Google Doc %s: %s", client.google_doc_id, e, exc_info=True)
+            google_instructions = f"Error: {e}"
 
     return render(request, 'worker/client_detail.html', {
         'client': client,
@@ -344,7 +368,6 @@ def my_clients_by_day(request, day_of_week):
 @login_required
 @user_passes_test(is_admin)
 def autosave_schedule(request):
-
     if request.method != 'POST':
         return JsonResponse({'error': 'Invalid request method'}, status=405)
 
@@ -354,48 +377,39 @@ def autosave_schedule(request):
 
         saved = 0
         for entry in assignments:
-            client_id = entry.get('dog_id')
-            worker_id = entry.get('worker_id')
-            date_str = entry.get('date')
-            time_slot = entry.get('time_slot', None)
+            appt_id = entry.get("appt_id")
+            appt_type = entry.get("appt_type")
+            worker_id = entry.get("worker_id")
 
-            print(f"DEBUG: client_id={client_id}, worker_id={worker_id}, date_str={date_str}")
+            model_map = {
+                "Walk": WalkAppointment,
+                "Grooming": GroomingAppointment,
+                "Boarding": BoardingAppointment,
+                "Overnight": OvernightAppointment,
+                "Misc": MiscAppointment,
+            }
 
-            if not (client_id and date_str):
+            Model = model_map.get(appt_type)
+            if not Model:
                 continue
 
-            print("WE DO NOT MAKE IT HERE")
-            date = datetime.strptime(date_str, '%Y-%m-%d').date()
+            try:
+                appt = Model.objects.get(id=appt_id)
+                appt.worker_id = worker_id if worker_id else None
+                appt.save()
+                saved += 1
 
+                print("APPOINTMENT BEFORE SAVE:")
+                print(f"  id: {appt.id}")
+                print(f"  type: {appt_type}")
+                print(f"  worker_id: {appt.worker_id}")
+                if hasattr(appt, "date"):
+                    print(f"  date: {appt.date}")
+                if hasattr(appt, "time_slot"):
+                    print(f"  time_slot: {appt.time_slot}")
 
-            # Check if WalkAppointment already exists for this dog on this date
-            appointment, created = WalkAppointment.objects.get_or_create(
-                client_id=client_id,
-                date=date,
-                defaults={
-                    'dog_name': Client.objects.get(id=client_id).dog_name,
-                    'time_slot': time_slot or "10-12",  # Optional: provide fallback time
-                }
-            )
-            if worker_id is None:
-                appointment.worker_id = None  # Clear the worker when unassigned
-            else:
-                appointment.worker_id = worker_id  #  Assign worker when present
-
-            print(f"Checking entry: client_id={client_id}, worker_id={worker_id}, date_str={date_str}")
-
-            if time_slot:
-                appointment.time_slot = time_slot
-                print(f"Saving appointment: client_id={client_id}, worker_id={worker_id}, date={date}")
-
-            print("APPOINTMENT BEFORE SAVE:")
-            print(f"  client_id: {appointment.client_id}")
-            print(f"  worker_id: {appointment.worker_id}")
-            print(f"  date: {appointment.date}")
-            print(f"  time_slot: {appointment.time_slot}")
-
-            appointment.save()
-            saved += 1
+            except Model.DoesNotExist:
+                continue
 
         return JsonResponse({'status': 'success', 'saved_count': saved})
 
@@ -403,108 +417,56 @@ def autosave_schedule(request):
         return JsonResponse({'error': str(e)}, status=500)
 
 
+
 @login_required
 @user_passes_test(is_admin)
 def schedule_day(request):
-    time_slots = ["8-10", "10-12", "11-1", "12-2", "1-3", "2-4"]
-
-    # STEP 1: Get ?date=YYYY-MM-DD or fallback to today
+    # Parse selected date or default to today
     date_str = request.GET.get("date")
     try:
         selected_date = datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else datetime.today().date()
     except ValueError:
         selected_date = datetime.today().date()
 
-    # STEP 2: Convert date to day_of_week string (e.g., "monday")
+    # Day label for header
     day_of_week = selected_date.strftime("%A").lower()
 
-    # STEP 4: Get clients who have appointments on this date
-    walk_clients = WalkAppointment.objects.filter(date=selected_date).values_list("client_id", flat=True)
-    grooming_clients = GroomingAppointment.objects.filter(date=selected_date).values_list("client_id", flat=True)
-    boarding_clients = BoardingAppointment.objects.filter(start_date__lte=selected_date, end_date__gte=selected_date).values_list("client_id", flat=True)
-    overnight_clients = OvernightAppointment.objects.filter(date=selected_date).values_list("client_id", flat=True)
-    misc_clients = MiscAppointment.objects.filter(date=selected_date).values_list("client_id", flat=True)
+    # All appointments for the pool (normalized structure for template cards)
+    all_appointments = get_appointments_for_date(selected_date)
 
-    scheduled_client_ids = set(walk_clients) | set(grooming_clients) | set(boarding_clients) | set(overnight_clients) | set(misc_clients)
-    all_clients = Client.objects.filter(id__in=scheduled_client_ids)
-
-    # STEP 5: Build dog list with assignments
-    dog_list = []
-    walk_appointments = WalkAppointment.objects.filter(date=selected_date)
-    client_time_slot_map = {wa.client_id: wa.time_slot for wa in walk_appointments}
-
-    for client in all_clients:
-        walk_appt = walk_appointments.filter(client=client).first()
-        if walk_appt is not None and hasattr(walk_appt, "walk_length"):
-            print(f"{client.dog_name} walk_length: {walk_appt.walk_length} (type: {type(walk_appt.walk_length)})")
-        else:
-            print(f"{client.dog_name} has no walk_length (likely a grooming/boarding appt)")
-
-        dog_list.append({
-            'client': client,
-            'time_slot': client_time_slot_map.get(client.id, "Unassigned"),
-            'walk_length': walk_appt.walk_length if walk_appt else None,
-        })
-
-    # STEP 6: Load workers + flags
+    # Workers list
     workers = User.objects.filter(userprofile__is_worker=True)
-    services = ["Taxi Service", "Grooming", "Overnight", "Boarding", "Field Trip", "Yard Cleanup"]
 
+    # Build worker → [appointment_id, ...] so cards can auto-place on load
+    worker_assignments = {}
+    for appt in (
+        list(WalkAppointment.objects.filter(date=selected_date)) +
+        list(GroomingAppointment.objects.filter(date=selected_date)) +
+        list(BoardingAppointment.objects.filter(start_date__lte=selected_date, end_date__gte=selected_date)) +
+        list(OvernightAppointment.objects.filter(date=selected_date)) +
+        list(MiscAppointment.objects.filter(date=selected_date))
+    ):
+        if appt.worker:
+            worker_id = str(appt.worker.id)
+            worker_assignments.setdefault(worker_id, []).append(appt.id)
+
+    # Dogs-met flags: worker → [dog_id, ...]
     dogs_met_by_worker = {
         str(worker.id): list(
             WorkerDogRelationship.objects.filter(worker=worker, has_met=True)
-            .values_list('dog_id', flat=True)
+            .values_list("dog_id", flat=True)
         )
         for worker in workers
     }
 
-    dogs_met_by_worker_json = json.dumps(dogs_met_by_worker)
-
-    # Optional: current worker
-    current_worker = request.user
-
-    # Get walk appointments for current worker on this day
-    walks_today = WalkAppointment.objects.filter(
-        date=selected_date,
-        completed=False
-    ).select_related("client")
-
-    # Create a dictionary of optimized routes per time slot
-    optimized_routes = {}
-
-    for slot in time_slots:
-        slot_walks = walks_today.filter(time_slot=slot, worker=current_worker)
-
-        slot_walks = [
-            walk for walk in slot_walks
-            if walk.client.latitude and walk.client.longitude
-        ]
-
-        if slot_walks:
-            stop_coords = [(w.client.latitude, w.client.longitude) for w in slot_walks]
-            order = get_optimized_route(ROUTE_START_COORDS, stop_coords)
-            ordered_walks = [slot_walks[i] for i in order]
-            optimized_routes[slot] = ordered_walks
-
-    worker_assignments = {}
-
-    for appointment in walk_appointments:
-        if appointment.worker:
-            worker_id = str(appointment.worker.id)
-            worker_assignments.setdefault(worker_id, []).append(appointment.client.id)
-
     return render(request, "worker/schedule_day.html", {
-        'day_of_week': day_of_week,
-        'selected_date': selected_date.strftime("%B %d, %Y"),
-        'selected_date_iso': selected_date.strftime('%Y-%m-%d'),
-        'workers': workers,
-        'dogs': all_clients,
-        'services': services,
-        'dogs_met_by_worker_json': dogs_met_by_worker_json,
-        'assignments': dog_list,
-        'worker_assignments': json.dumps(worker_assignments),
-        'current_worker_id': request.user.id,
-        'optimized_routes': optimized_routes,
+        "day_of_week": day_of_week,
+        "selected_date": selected_date.strftime("%B %d, %Y"),
+        "selected_date_iso": selected_date.strftime("%Y-%m-%d"),
+        "workers": workers,
+        "appointments": all_appointments,
+        "worker_assignments": json.dumps(worker_assignments),
+        "dogs_met_by_worker_json": json.dumps(dogs_met_by_worker),
     })
 
 

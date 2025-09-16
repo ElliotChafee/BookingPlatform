@@ -3,6 +3,7 @@ from datetime import date
 from calendar import monthrange
 from datetime import date, timedelta
 
+
 def build_month_calendar(year, month):
     """
     Builds a list of dates for the given month and calculates padding for Sunday-start calendars.

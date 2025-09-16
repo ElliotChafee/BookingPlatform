@@ -4,6 +4,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, time
 import calendar
 
+
+
 # ===== Django =====
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -11,6 +13,8 @@ from django.contrib.auth import login
 from django.http import JsonResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils.timezone import localdate, now
+from django.db.models import Q
+
 
 # ===== MyApp Models =====
 from myapp.models import (
@@ -39,31 +43,40 @@ from django.utils import timezone
 def client_dashboard(request):
     user = request.user
 
+    # Resolve the linked client (if any)
     client = Client.objects.filter(users=user).first()
 
+    # Determine if the weekend booking warning should show (Fri–Sun)
     today = date.today()
-    is_warning_day = today.weekday() in [4, 5, 6]  # Friday, Saturday, Sunday
+    is_warning_day = today.weekday() in [4, 5, 6]
 
-    alerts = ClientAlert.objects.filter(
-        Q(tags__isnull=True) | Q(tags__in=client.tags.all())
-    ).distinct().order_by('-created_at')[:5]
+    # Alerts: just show the latest 5
+    alerts = ClientAlert.objects.order_by('-created_at')[:5]
 
     unpaid_invoice = None
     latest_invoice = None
     show_invoice_prompt = False
 
-    # NEW: flags for banners
+    # Flags for banners
     is_invoice_late = False
     late_banner_text = None
     detail_banner_text = None
 
     if client:
-        unpaid_invoice = Invoice.objects.filter(
-            client=client, is_paid=False, is_sent=True
-        ).order_by('-created_at').first()
+        unpaid_invoice = (
+            Invoice.objects
+            .filter(client=client, is_paid=False, is_sent=True)
+            .order_by('-created_at')
+            .first()
+        )
 
-        latest_invoice = Invoice.objects.filter(client=client).order_by('-created_at').first()
-        show_invoice_prompt = latest_invoice and not latest_invoice.is_paid
+        latest_invoice = (
+            Invoice.objects
+            .filter(client=client)
+            .order_by('-created_at')
+            .first()
+        )
+        show_invoice_prompt = bool(latest_invoice and not latest_invoice.is_paid)
 
         if unpaid_invoice:
             # Dashboard banner only if late
@@ -94,12 +107,11 @@ def client_dashboard(request):
         'show_invoice_prompt': show_invoice_prompt,
         'latest_invoice': latest_invoice,
         'client': client,
-
-        # NEW: pass to template
         'is_invoice_late': is_invoice_late,
         'late_banner_text': late_banner_text,
         'detail_banner_text': detail_banner_text,
     })
+
 
 
 @login_required

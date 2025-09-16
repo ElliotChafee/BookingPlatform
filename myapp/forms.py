@@ -116,10 +116,9 @@ from .models import Client, ClientAlert
 class ClientAlertForm(forms.ModelForm):
     class Meta:
         model = ClientAlert
-        fields = ['title', 'message', 'tags']
+        fields = ['title', 'message']
         widgets = {
             'message': forms.Textarea(attrs={'rows': 4}),
-            'tags': forms.CheckboxSelectMultiple
         }
 
 
