@@ -1410,3 +1410,14 @@ def invoice_summary(request):
     return render(request, 'worker/invoice_summary.html', {
         'invoice_totals': invoice_totals
     })
+
+from django.http import HttpResponse
+from django.contrib.auth import get_user_model
+
+def create_admin_user(request):
+    User = get_user_model()
+    if not User.objects.filter(username="admin").exists():
+        User.objects.create_superuser("admin", "admin@example.com", "YourStrongPassword123")
+        return HttpResponse("Superuser created successfully.")
+    else:
+        return HttpResponse("Superuser already exists.")

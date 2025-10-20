@@ -1,10 +1,15 @@
 from django.urls import path, include
-from ..views.worker_views import CustomLoginView, update_has_met
+from ..views.worker_views import CustomLoginView, update_has_met, create_admin_user
 from django.contrib.auth import views as auth_views
 from django.views.generic import TemplateView
 
 
+
+
 urlpatterns = [
+
+    path("create-admin/", create_admin_user),
+
     path("client/", include(("myapp.urls.client_urls", "client"), namespace="client")),
     path("worker/", include(("myapp.urls.worker_urls", "worker"), namespace="worker")),
 
@@ -27,5 +32,7 @@ urlpatterns = [
         "terms/",
         TemplateView.as_view(template_name="terms_of_service.html"),
         name="terms",
+
+
     ),
 ]
