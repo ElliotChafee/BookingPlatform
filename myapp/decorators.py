@@ -3,6 +3,10 @@ from functools import wraps
 import requests
 from datetime import datetime
 
+from django.contrib.auth.models import User
+from django.contrib.auth import login as auth_login
+from django.views.decorators.cache import never_cache
+
 from django.shortcuts import redirect
 from django.contrib.auth.views import LoginView
 from django.urls import reverse
@@ -122,3 +126,45 @@ class CustomLoginView(LoginView):
 
 
 
+# ==========================
+# Demo Login
+# ==========================
+
+
+
+DEMO_ROLE_CONFIG = {
+    'client': {'is_client': True, 'is_worker': False, 'is_staff': False},
+    'worker': {'is_client': False, 'is_worker': True, 'is_staff': False},
+    'admin':  {'is_client': False, 'is_worker': True, 'is_staff': True},
+}
+
+@never_cache
+def demo_login(request, role):
+    config = DEMO_ROLE_CONFIG.get(role)
+    if not config:
+        return redirect('login')
+
+    username = f"demo_{role}"
+    user, created = User.objects.get_or_create(
+        username=username,
+        defaults={'is_staff': config['is_staff']}
+    )
+    if created:
+        user.set_unusable_password()
+        user.is_staff = config['is_staff']
+        user.save()
+
+    UserProfile.objects.update_or_create(
+        user=user,
+        defaults={
+            'is_client': config['is_client'],
+            'is_worker': config['is_worker'],
+            'must_change_password': False,
+        }
+    )
+
+    auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+
+    if config['is_client']:
+        return redirect('client:client_dashboard')
+    return redirect('worker:home')

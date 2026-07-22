@@ -13,6 +13,7 @@
     </facet>
   </component>
   <component name="NewModuleRootManager">
+    <orderEntry type="jdk" jdkName="Python 3.13 (AmandaEverythingPets)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
   <component name="TemplatesService">

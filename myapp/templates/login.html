@@ -8,27 +8,12 @@
   <div class="login-container fade-in-slide">
     <h2 class="login-title">🐾 Welcome Back! 🐾</h2>
 
-<form method="post" action="{% url 'login' %}" class="login-form">
-      {% csrf_token %}
+<div class="login-form">
+  <a href="{% url 'demo_login' role='client' %}" class="basic-button login-button">Client</a>
+  <a href="{% url 'demo_login' role='worker' %}" class="basic-button login-button">Worker</a>
+  <a href="{% url 'demo_login' role='admin' %}" class="basic-button login-button">Admin</a>
+</div>
 
-      <div class="form-group">
-        {{ form.username.label_tag }}
-        {{ form.username }}
-      </div>
-
-      <div class="form-group">
-        {{ form.password.label_tag }}
-        {{ form.password }}
-      </div>
-
-      {% if form.non_field_errors %}
-        <div class="form-errors">
-          {{ form.non_field_errors }}
-        </div>
-      {% endif %}
-
-      <button type="submit" class="basic-button login-button">Login</button>
-    </form>
 
 
   </div>
